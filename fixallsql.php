@@ -1,5 +1,5 @@
 <?php
-namespace OSUWMC\FixAllSql;
+namespace OSU\FixAllSql;
 
 use ExternalModules\AbstractExternalModule;
 
