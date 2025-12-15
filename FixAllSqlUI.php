@@ -4,8 +4,6 @@ namespace OSU\FixAllSql;
 use ExternalModules\ExternalModules;
 use REDCap;
 
-require_once dirname(__FILE__) . '/../../classes/ExternalModules.php';
-
 // Get module instance (prefix must match your folder name)
 $module = ExternalModules::getModuleInstance('fix_all_sql');
 
