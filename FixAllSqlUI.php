@@ -1,6 +1,6 @@
 <?php
 
-namespace OSUWMC\FixAllSqlModule;
+namespace OSUWMC\FixAllSql;
 
 require_once dirname(__FILE__, 3) . '/redcap_connect.php';
 
