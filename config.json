@@ -3,7 +3,7 @@
   "namespace": "OSUWMC\\FixAllSqlModule",
   "description": "Project-wide discovery and repair for SQL fields, mirroring Data Quality Rule H (Fix All Calcs).",
   "framework-version": ">=15.0.0",
-  "version": "0.0.4",
+  "version": "0.0.5",
   "authors": [
     {
       "name": "Jason Lones",
