@@ -1,0 +1,14 @@
+{
+  "project": {
+    "tabs": [
+      {
+        "name": "Fix All SQL",
+        "key": "fix_all_sql_tab",
+        "elements": [
+          { "type": "html", "content": "<p>Use Dry-run to list discrepancies, then Fix Now to write them (batching & safety checks included).</p>" },
+          { "type": "button          { "type": "button", "label": "Dry-run (Discover)", "action": "ajax", "method": "discover" },
+          { "type": "button", "label": "Fix Now (Write)", "action": "ajax", "method": "fix" }
+        ]
+      }
+    ]
+  }
