@@ -1,16 +1,16 @@
-
 {
   "name": "Fix All SQL",
   "namespace": "OSUWMC\\FixAllSqlModule",
-  "description": "Project-wide discovery and repair for SQL fields, similar to Data Quality Rule H (Fix All Calcs).",
+  "description": "Project-wide discovery and repair for SQL fields, mirroring Data Quality Rule H (Fix All Calcs).",
   "framework-version": 15,
   "authors": [
     {
       "name": "Jason Lones",
       "email": "jason.lones@osumc.edu",
-      "institution": "The Ohio State University"
+      "institution": "The Ohio State University College of Medicine"
     }
   ],
+
   "links": {
     "project": [
       {
@@ -22,6 +22,7 @@
       }
     ]
   },
+
   "project-settings": [
     {
       "key": "scope_instruments",
@@ -48,9 +49,10 @@
       "name": "<b>When SQL returns multiple results</b> (keep_if_valid | first | min | max | none)",
       "type": "text"
     }
-  ],
+   ],
+
   "system-settings": [
-       {
+    {
       "key": "enable_module",
       "name": "<b>Enable Fix All SQL globally</b>",
       "type": "checkbox"
