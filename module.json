@@ -1,0 +1,26 @@
+
+{
+  "name": "Fix All SQL",
+  "description": "Project-wide discovery and repair for SQL fields—mirrors Data Quality Rule H’s Fix Calcs behavior for SQL field types.",
+  "version": "1.0.0",
+  "framework-version": 14,
+  "author": "Jason Lones",
+  "email": "jason.lones@osumc.edu",
+  "permissions": {
+    "project": { "user-rights": ["design"] }
+  },
+  "project-settings": [
+    { "key": "scope_instruments", "name": "Limit to instruments (comma-separated)", "type": "text" },
+    { "key": "scope_events", "name": "Limit to events (unique event names, comma-separated)", "type": "text" },
+    { "key": "batch_size", "name": "Batch size per write run", "type": "number", "required": true },
+    { "key": "simulate_only", "name": "Dry-run only (no writes)", "type": "checkbox" },
+    { "key": "selection_mode", "name": "Selection mode when SQL returns multiple results (keep_if_valid|first|min|max|none)", "type": "text", "required": true }
+  ],
+  "system-settings": [
+    { "key": "enable_module", "name": "Enable Fix All SQL globally", "type": "checkbox" },
+    { "key": "max_records_threshold", "name": "Safety cut-off: max records processed in a single run", "type": "number" }
+   ],
+  "compatibility": {
+    "redcap-version-min": "13.0.0",
+    "php-version-min": "7.4"
+  }
