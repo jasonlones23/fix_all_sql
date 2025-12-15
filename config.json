@@ -2,7 +2,7 @@
   "name": "Fix All SQL",
   "namespace": "OSUWMC\\FixAllSqlModule",
   "description": "Project-wide discovery and repair for SQL fields, mirroring Data Quality Rule H (Fix All Calcs).",
-  "framework-version": ">=15",
+  "framework-version": ">=15.0.0",
   "version": "0.0.3",
   "authors": [
     {
@@ -63,7 +63,7 @@
       "name": "<b>Safety cut-off: max records per run</b>",
       "type": "number"
     }
-  ]
+  ],
 
   "permissions": [
   "redcap_data_access_tool",
