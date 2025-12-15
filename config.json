@@ -19,7 +19,7 @@
         "name": "Fix All SQL",
         "key": "fixallsqlui",
         "icon": "fas fa-database",
-        "url": "fixallsqlui.php",
+        "url": "FixAllSqlUI.php",
         "show-header-and-footer": true
       }
     ]
