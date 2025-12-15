@@ -4,6 +4,7 @@
   "description": "Project-wide discovery and repair for SQL fields, mirroring Data Quality Rule H (Fix All Calcs).",
   "framework-version": 15,
   "version": "0.0.7",
+
   "authors": [
     {
       "name": "Jason Lones",
@@ -50,7 +51,7 @@
       "name": "<b>When SQL returns multiple results</b> (keep_if_valid | first | min | max | none)",
       "type": "text"
     }
-   ],
+  ],
 
   "system-settings": [
     {
@@ -63,8 +64,5 @@
       "name": "<b>Safety cut-off: max records per run</b>",
       "type": "number"
     }
-  ],
-
-  "permissions": [
-  "redcap_every_page_top",
-]
+  ]
+}
