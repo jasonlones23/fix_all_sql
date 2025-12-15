@@ -13,25 +13,41 @@ class FixAllSql extends AbstractExternalModule
 
     /** Dry-run (discover) */
     public function discover($project_id)
-    {
-        $this->guard($project_id);
-        $scope = $this->scope($project_id);
-        $sqlFields = $this->sqlFields($project_id, $scope);
-        $batchInfo = $this->deriveBatching($project_id, count($sqlFields));
+{
+    $this->guard($project_id);
+    
+    $scope = $this->scope($project_id);
+    $this->log("=== Fix All SQL: Discover Start ===");
+    $this->log("Scope: " . print_r($scope, true));
 
-        $result = $this->discoverList(
-            $project_id,
-            $sqlFields,
-            $scope,
-            $batchInfo
-        );
-        $this->log("Dry-run: {$result["count"]} discrepancies found");
-        return [
-            "count" => $result["count"],
-            "sample" => array_slice($result["items"], 0, 25),
-            "records" => $result["records"],
-        ];
+    $sqlFields = $this->sqlFields($project_id, $scope);
+    $this->log("SQL Fields found: " . print_r($sqlFields, true));
+
+    if (empty($sqlFields)) {
+        $this->log("No SQL fields found for this project/scope.");
+        return ["count" => 0, "sample" => [], "records" => []];
     }
+
+    $batchInfo = $this->deriveBatching($project_id, count($sqlFields));
+    $this->log("Batching info: " . print_r($batchInfo, true));
+
+    $result = $this->discoverList($project_id, $sqlFields, $scope, $batchInfo);
+
+    $this->log("Discrepancies found: " . count($result["items"]));
+    if (!empty($result["items"])) {
+        foreach (array_slice($result["items"], 0, 10) as $d) { // sample first 10
+            $this->log("Discrepancy sample: " . print_r($d, true));
+        }
+    }
+
+    $this->log("=== Fix All SQL: Discover End ===");
+
+    return [
+        "count" => $result["count"],
+        "sample" => array_slice($result["items"], 0, 25),
+        "records" => $result["records"],
+    ];
+}
 
     /** Fix (write) */
     public function fix($project_id)
