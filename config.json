@@ -2,7 +2,8 @@
   "name": "Fix All SQL",
   "namespace": "OSUWMC\\FixAllSqlModule",
   "description": "Project-wide discovery and repair for SQL fields, mirroring Data Quality Rule H (Fix All Calcs).",
-  "framework-version": 15,
+  "framework-version": ">=15",
+  "version": "0.0.3",
   "authors": [
     {
       "name": "Jason Lones",
@@ -63,3 +64,8 @@
       "type": "number"
     }
   ]
+
+  "permissions": [
+  "redcap_data_access_tool",
+  "redcap_data_import_tool"
+]
