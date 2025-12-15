@@ -1,14 +1,14 @@
 {
   "name": "Fix All SQL",
-  "namespace": "OSUWMC\\FixAllSql",
+  "namespace": "OSU\\FixAllSql",
   "description": "Project-wide discovery and repair for SQL fields, mirroring Data Quality Rule H (Fix All Calcs).",
-  "framework-version": ">=15.0.0",
-  "version": "0.0.6",
+  "framework-version": 15,
+  "version": "0.0.7",
   "authors": [
     {
       "name": "Jason Lones",
       "email": "jason.lones@osumc.edu",
-      "institution": "The Ohio State University College of Medicine"
+      "institution": "The Ohio State University"
     }
   ],
 
@@ -66,6 +66,5 @@
   ],
 
   "permissions": [
-  "redcap_data_access_tool",
-  "redcap_data_import_tool"
+  "redcap_every_page_top",
 ]
