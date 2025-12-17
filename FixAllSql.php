@@ -194,8 +194,8 @@ class FixAllSql extends AbstractExternalModule
     }
 
     /** Enumerate SQL fields */
-    private function sqlFields($project_id, $scope)
-    {
+    private
+    function sqlFields($project_id, $scope) {
         $ddCsv = \REDCap::getDataDictionary($project_id, "csv");
         $list = [];
         $fp = fopen("php://temp", "r+");
@@ -204,20 +204,31 @@ class FixAllSql extends AbstractExternalModule
         $header = fgetcsv($fp);
         while (($row = fgetcsv($fp)) !== false) {
             $rec = array_combine($header, $row);
-            if (strtolower($rec["field_type"]) === "sql") {
-                if (
-                    !empty($scope["instruments"]) &&
-                    !in_array($rec["form_name"], $scope["instruments"])
-                ) {
-                    continue;
-                }
-                $list[] = [
-                    "field" => $rec["field_name"],
-                    "form" => $rec["form_name"],
-                    "raw_sql" => $rec["select_choices_or_calculations"],
-                ];
+
+            $raw = trim((string) $rec["select_choices_or_calculations"]);
+
+            // Detect Dynamic SQL (Rule G / Rule H compatible)
+            $isSql =
+                stripos($raw, "select ") === 0 || \Piping::containsSpecialTags($raw);
+
+            if (!$isSql) {
+                continue;
             }
+
+            if (
+                !empty($scope["instruments"]) &&
+                !in_array($rec["form_name"], $scope["instruments"])
+            ) {
+                continue;
+            }
+
+            $list[] = [
+                "field" => $rec["field_name"],
+                "form" => $rec["form_name"],
+                "raw_sql" => $raw,
+            ];
         }
+
         fclose($fp);
         return $list;
     }
