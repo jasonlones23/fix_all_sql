@@ -269,7 +269,7 @@ class FixAllSql extends AbstractExternalModule
         $fieldNames = array_column($sqlFields, "field");
 
         foreach ($batchInfo["record_batches"] as $batch) {
-            $data = \Records::getData(
+            $data = \REDCap::getData(
                 $project_id,
                 "array",
                 $batch,
