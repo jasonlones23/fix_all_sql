@@ -261,91 +261,95 @@ class FixAllSql extends AbstractExternalModule
     }
 
     /** Core discovery */
-    private function discoverList($project_id, $sqlFields, $scope, $batchInfo)
-    {
-        $Proj = $this->project();
-        $items = [];
-        $allRecords = [];
-        $fieldNames = array_column($sqlFields, "field");
+private function discoverList($project_id, $sqlFields, $scope, $batchInfo)
+{
+    $Proj = $this->project();
+    $items = [];
+    $allRecords = [];
 
-        foreach ($batchInfo["record_batches"] as $batch) {
-            $data = \REDCap::getData(
-                $project_id,
-                "array",
-                $batch,
-                array_column($sqlFields, "field")
-            );
-            $this->log("DEBUG getData() returned records: " . count($data));
+    // Only field names
+    $fieldNames = array_column($sqlFields, "field");
 
-            foreach ($data as $record => $eventData) {
-                $allRecords[] = $record;
-                foreach (array_keys($eventData) as $event_id0) {
-                    $eventNormalized =
-                        $event_id0 === "repeat_instances"
-                            ? $eventData["repeat_instances"]
-                            : [
-                                $event_id0 => [
-                                    "" => [0 => $eventData[$event_id0]],
-                                ],
-                            ];
-                    foreach ($eventNormalized as $event_id => $data1) {
-                        foreach ($data1 as $repeat_instrument => $data2) {
-                            foreach ($data2 as $instance => $row) {
-                                foreach ($sqlFields as $sf) {
-                                    $field = $sf["field"];
-                                    if (!array_key_exists($field, $row)) {
-                                        continue;
-                                    }
+    // Loop over record batches (or all records if batch is empty)
+    foreach ($batchInfo["record_batches"] as $batch) {
 
-                                    $enum = $this->sqlEnumForContext(
-                                        $Proj,
-                                        $field,
-                                        $sf["raw_sql"],
-                                        $record,
-                                        $event_id,
-                                        $instance
-                                    );
-                                    $current = is_array($row[$field])
-                                        ? $row[$field]
-                                        : (string) $row[$field];
-                                    $expected = $this->pickValue(
-                                        $enum,
-                                        $current,
-                                        $this->getProjectSetting(
-                                            "selection_mode"
-                                        ) ?:
-                                        self::DEFAULT_SELECTION_MODE
-                                    );
-                                    if ($expected === null) {
-                                        continue;
-                                    }
-                                    if ($current !== $expected) {
-                                        $items[] = [
-                                            "record" => $record,
-                                            "event_id" => $event_id,
-                                            "instance" => $instance,
-                                            "field" => $field,
-                                            "current" => $current,
-                                            "expected" => $expected,
-                                            "raw_sql" => $sf["raw_sql"],
-                                            "form" => $sf["form"],
-                                        ];
-                                    }
-                                }
-                            }
+        // Fetch data from REDCap
+        $data = \REDCap::getData(
+            $project_id,
+            "array",
+            empty($batch) ? null : $batch, // null = all records
+            $fieldNames
+        );
+
+        $this->log("DEBUG getData() returned records: " . count($data));
+
+        // Iterate records
+        foreach ($data as $record_id => $events) {
+            $allRecords[] = $record_id;
+
+            foreach ($events as $event_id => $instances) {
+
+                // Handle non-repeating fields
+                if (isset($instances[''])) {
+                    $instancesArr = ['' => $instances['']];
+                } else {
+                    $instancesArr = $instances;
+                }
+
+                foreach ($instancesArr as $instance => $row) {
+
+                    foreach ($sqlFields as $sf) {
+                        $field = $sf["field"];
+
+                        if (!isset($row[$field])) {
+                            continue; // field not in this row
                         }
+
+                        $current = is_array($row[$field]) ? $row[$field] : (string) $row[$field];
+
+                        $enum = $this->sqlEnumForContext(
+                            $Proj,
+                            $field,
+                            $sf["raw_sql"],
+                            $record_id,
+                            $event_id,
+                            $instance
+                        );
+
+                        $expected = $this->pickValue(
+                            $enum,
+                            $current,
+                            $this->getProjectSetting("selection_mode") ?: self::DEFAULT_SELECTION_MODE
+                        );
+
+                        if ($expected === null || $current === $expected) {
+                            continue;
+                        }
+
+                        $items[] = [
+                            "record" => $record_id,
+                            "event_id" => $event_id,
+                            "instance" => $instance,
+                            "field" => $field,
+                            "current" => $current,
+                            "expected" => $expected,
+                            "raw_sql" => $sf["raw_sql"],
+                            "form" => $sf["form"],
+                        ];
                     }
                 }
             }
-            unset($data);
         }
 
-        return [
-            "count" => count($items),
-            "items" => $items,
-            "records" => array_values(array_unique($allRecords)),
-        ];
+        unset($data); // free memory
     }
+
+    return [
+        "count" => count($items),
+        "items" => $items,
+        "records" => array_values(array_unique($allRecords)),
+    ];
+}
 
     /** Rule G-style SQL enum evaluation */
     private function sqlEnumForContext(
