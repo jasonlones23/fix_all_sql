@@ -11,17 +11,17 @@ class FixAllSql extends AbstractExternalModule
      */
     const DEFAULT_SELECTION_MODE = "keep_if_valid";
 
-    /** Dry-run (discover) */
-    public function discover($project_id)
+ /** Dry-run (discover) */
+public function discover($project_id)
 {
     $this->guard($project_id);
-    
+
     $scope = $this->scope($project_id);
     $this->log("=== Fix All SQL: Discover Start ===");
     $this->log("Scope: " . print_r($scope, true));
 
     $sqlFields = $this->sqlFields($project_id, $scope);
-    $this->log("SQL Fields found: " . print_r($sqlFields, true));
+    $this->log("SQL Fields found: " . count($sqlFields));
 
     if (empty($sqlFields)) {
         $this->log("No SQL fields found for this project/scope.");
@@ -31,11 +31,12 @@ class FixAllSql extends AbstractExternalModule
     $batchInfo = $this->deriveBatching($project_id, count($sqlFields));
     $this->log("Batching info: " . print_r($batchInfo, true));
 
+    // Discover discrepancies
     $result = $this->discoverList($project_id, $sqlFields, $scope, $batchInfo);
 
     $this->log("Discrepancies found: " . count($result["items"]));
     if (!empty($result["items"])) {
-        foreach (array_slice($result["items"], 0, 10) as $d) { // sample first 10
+        foreach (array_slice($result["items"], 0, 10) as $d) { // first 10 sample
             $this->log("Discrepancy sample: " . print_r($d, true));
         }
     }
