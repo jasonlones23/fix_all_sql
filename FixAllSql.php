@@ -270,6 +270,7 @@ class FixAllSql extends AbstractExternalModule
 
         foreach ($batchInfo["record_batches"] as $batch) {
             $data = \Records::getData(
+                $this->log("DEBUG getData() returned records: " . count($data));
                 "array",
                 $batch,
                 $fieldNames,
