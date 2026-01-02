@@ -50,111 +50,73 @@ public function discover($project_id)
     ];
 }
 
-    /** Fix (write) */
-    public function fix($project_id)
+/** Fix (write) */
+public function fix($project_id)
 {
     $this->guard($project_id);
 
-    if ($this->getProjectSetting("simulate_only")) {
-        throw new \Exception(
-            "simulate_only is enabled—disable to perform writes."
-        );
-    }
-
+    $simulate = $this->getProjectSetting("simulate_only");
     $scope = $this->scope($project_id);
+
+    // Get SQL fields and batch info
     $sqlFields = $this->sqlFields($project_id, $scope);
     $batchInfo = $this->deriveBatching($project_id, count($sqlFields));
-    $discovered = $this->discoverList(
-        $project_id,
-        $sqlFields,
-        $scope,
-        $batchInfo
-    );
-    $selection =
-        $this->getProjectSetting("selection_mode") ?:
-        self::DEFAULT_SELECTION_MODE;
-    $maxBatch =
-        (int) ($this->getProjectSetting("batch_size") ?:
-        $batchInfo["batch_size"]);
+
+    // Discover discrepancies
+    $discovered = $this->discoverList($project_id, $sqlFields, $scope, $batchInfo);
+
+    if (empty($discovered["items"])) {
+        $this->log("No discrepancies found — nothing to fix.");
+        return ["fixed" => 0, "errors" => [], "remaining" => 0];
+    }
 
     $fixed = 0;
     $errors = [];
     $Proj = $this->project();
-    $Locking = new \Locking();
-    $Locking->findLocked($Proj, $discovered["records"]);
-    $Locking->findLockedWholeRecord(PROJECT_ID, $discovered["records"]);
 
-    foreach ($discovered["items"] as $d) {
-        $this->log("Evaluating record {$d['record']}, field {$d['field']}, event {$d['event_id']}, instance {$d['instance']}");
+    foreach ($discovered["items"] as $item) {
+        $record   = $item["record"];
+        $event_id = $item["event_id"];
+        $instance = $item["instance"];
+        $field    = $item["field"];
+        $expected = $item["expected"];
+        $current  = $item["current"];
 
-        $arm_id = $Proj->eventInfo[$d["event_id"]]["arm_id"] ?? null;
-        $lock_instance = $d["instance"] == "" ? 1 : $d["instance"];
-        $lockedWhole = isset($Locking->lockedWhole[$d['record']][$arm_id]);
-        $lockedField = isset(
-            $Locking->locked[$d['record']][$d['event_id']][$lock_instance][$d['field']]
-        );
-        if ($lockedWhole || $lockedField) {
-            $errors[] = [
-                "record" => $d["record"],
-                "field" => $d["field"],
-                "error" => "Locked; skipped",
-            ];
-            $this->log("Skipped due to lock.");
+        $this->log("Processing record {$record}, field {$field} (current='{$current}', expected='{$expected}')");
+
+        if ($simulate) {
+            $this->log("[SIMULATE] Would update {$field} for record {$record}");
+            $fixed++;
             continue;
         }
 
-        $enum = $this->sqlEnumForContext(
-            $Proj,
-            $d["field"],
-            $d["raw_sql"],
-            $d["record"],
-            $d["event_id"],
-            $d["instance"]
-        );
-        $expected = $this->pickValue($enum, $d["current"], $selection);
-
-        $this->log("Current value: " . var_export($d["current"], true));
-        $this->log("Expected value: " . var_export($expected, true));
-
-        if ($expected === null || $expected === $d["current"]) {
-            $this->log("No change needed for this field.");
-            continue;
-        }
-
+        // Build payload for REDCap::saveData
         $payload = [
-            "record_id" => $d["record"],
-            $d["field"] => $expected,
-            "redcap_event_name" => $Proj->getUniqueEventName($d["event_id"]),
+            "record_id" => $record,
+            $field      => $expected,
+            "redcap_event_name" => $Proj->getUniqueEventName($event_id),
         ];
-        $result = \REDCap::saveData(
-            $project_id,
-            "json",
-            json_encode([$payload]),
-            "overwrite"
-        );
+
+        $result = \REDCap::saveData($project_id, "json", json_encode([$payload]), "overwrite");
+
         if (!empty($result["errors"])) {
             $errors[] = [
-                "record" => $d["record"],
-                "field" => $d["field"],
-                "error" => implode("; ", $result["errors"]),
+                "record" => $record,
+                "field"  => $field,
+                "error"  => implode("; ", $result["errors"])
             ];
-            $this->log("Error saving data: " . implode("; ", $result["errors"]));
+            $this->log("Error saving data for {$record}, {$field}: " . implode("; ", $result["errors"]));
         } else {
             $fixed++;
-            $this->log(
-                "Fixed SQL: {$d['record']} [{$payload['redcap_event_name']}] {$d['field']} => {$expected}"
-            );
-        }
-
-        if ($fixed >= $maxBatch) {
-            $this->log("Reached batch limit of {$maxBatch}, stopping.");
-            break;
+            $this->log("Fixed {$field} for record {$record} to '{$expected}'");
         }
     }
 
-    $this->log("Fix run complete: {$fixed} fields fixed, " . count($errors) . " errors.");
-
-    return ["fixed" => $fixed, "errors" => $errors, "remaining" => max(0, $discovered["count"] - $fixed)];
+    return [
+        "fixed"     => $fixed,
+        "errors"    => $errors,
+        "remaining" => max(0, $discovered["count"] - $fixed)
+    ];
 }
 
     /** --- Helpers --- */
