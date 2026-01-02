@@ -456,7 +456,7 @@ class FixAllSql extends AbstractExternalModule
                             $record,
                             $event_id,
                             $field,
-                            1
+                            null
                         );
 
                         $stored = ($stored === null) ? '' : (string) $stored;
