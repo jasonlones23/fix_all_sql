@@ -283,97 +283,98 @@ public function discover($project_id)
     }
 
     /** Core discovery */
-private function discoverList($project_id, $sqlFields, $scope, $batchInfo)
-{
-    $Proj = $this->project();
-    $items = [];
-    $allRecords = [];
+    private function discoverList($project_id, $sqlFields, $scope, $batchInfo)
+    {
+        $Proj = $this->project();
+        $items = [];
+        $allRecords = [];
 
-    // Enumerate records
-    foreach ($batchInfo["record_batches"] as $batch) {
+        // Enumerate records
+        foreach ($batchInfo["record_batches"] as $batch) {
 
-        $records = empty($batch)
-            ? \Records::getRecordList(PROJECT_ID, null, true)
-            : $batch;
+            $records = empty($batch)
+                ? \Records::getRecordList(PROJECT_ID, null, true)
+                : $batch;
 
-        foreach ($records as $record) {
-            $allRecords[] = $record;
+            foreach ($records as $record) {
+                $allRecords[] = $record;
 
-            foreach ($Proj->eventInfo as $event_id => $eventMeta) {
+                foreach ($Proj->eventInfo as $event_id => $eventMeta) {
 
-                // Respect event scope if provided
-                if (!empty($scope["events"])) {
-                    $uen = $Proj->getUniqueEventName($event_id);
-                    if (!in_array($uen, $scope["events"])) {
-                        continue;
-                    }
-                }
-
-                foreach ($sqlFields as $sf) {
-                    $field = $sf["field"];
-
-                    // Evaluate SQL (Rule G)
-                    $enum = $this->sqlEnumForContext(
-                        $Proj,
-                        $field,
-                        $sf["raw_sql"],
-                        $record,
-                        $event_id,
-                        1
-                    );
-
-                    if (!$enum) {
-                        continue;
+                    // Respect event scope if provided
+                    if (!empty($scope["events"])) {
+                        $uen = $Proj->getUniqueEventName($event_id);
+                        if (!in_array($uen, $scope["events"])) {
+                            continue;
+                        }
                     }
 
-                    $parsed = \parseEnum($enum);
+                    foreach ($sqlFields as $sf) {
+                        $field = $sf["field"];
 
-                    // Enforce SINGLE result
-                    if (count($parsed) !== 1) {
-                        $this->log("Skipping {$field}: SQL returned " . count($parsed) . " results");
-                        continue;
-                    }
-
-                    $expected = array_key_first($parsed);
-
-                    // Get STORED value (not getData)
-                    $stored = $this->getStoredValue(
-                        $project_id,
-                        $record,
-                        $event_id,
-                        $field,
-                        1
-                    );
-
-                    // Normalize
-                    $stored = ($stored === null) ? '' : (string)$stored;
-                    $expected = (string)$expected;
-
-                    if ($stored !== $expected) {
-                        $items[] = [
-                            "record"   => $record,
-                            "event_id" => $event_id,
-                            "instance" => 1,
-                            "field"    => $field,
-                            "current"  => $stored,
-                            "expected" => $expected,
-                            "raw_sql"  => $sf["raw_sql"],
-                            "form"     => $sf["form"],
-                            "reason"   => $stored === '' ? 'empty' : 'mismatch'
-                        ];
-
-                        $this->log(
-                            "DISCOVERED: {$record} {$field} stored='{$stored}' expected='{$expected}'"
+                        // Evaluate SQL (Rule G)
+                        $enum = $this->sqlEnumForContext(
+                            $Proj,
+                            $field,
+                            $sf["raw_sql"],
+                            $record,
+                            $event_id,
+                            1
                         );
+
+                        if (!$enum) {
+                            continue;
+                        }
+
+                        $parsed = \parseEnum($enum);
+
+                        // Enforce SINGLE result
+                        if (count($parsed) !== 1) {
+                            $this->log("Skipping {$field}: SQL returned " . count($parsed) . " results");
+                            continue;
+                        }
+
+                        $expected = array_key_first($parsed);
+
+                        // Get STORED value (not getData)
+                        $stored = $this->getStoredValue(
+                            $project_id,
+                            $record,
+                            $event_id,
+                            $field,
+                            1
+                        );
+
+                        // Normalize
+                        $stored = ($stored === null) ? '' : (string)$stored;
+                        $expected = (string)$expected;
+
+                        if ($stored !== $expected) {
+                            $items[] = [
+                                "record"   => $record,
+                                "event_id" => $event_id,
+                                "instance" => 1,
+                                "field"    => $field,
+                                "current"  => $stored,
+                                "expected" => $expected,
+                                "raw_sql"  => $sf["raw_sql"],
+                                "form"     => $sf["form"],
+                                "reason"   => $stored === '' ? 'empty' : 'mismatch'
+                            ];
+
+                            $this->log(
+                                "DISCOVERED: {$record} {$field} stored='{$stored}' expected='{$expected}'"
+                            );
+                        }
                     }
                 }
             }
         }
-    }
 
-    return [
-        "count"   => count($items),
-        "items"   => $items,
-        "records" => array_values(array_unique($allRecords))
-    ];
+        return [
+            "count"   => count($items),
+            "items"   => $items,
+            "records" => array_values(array_unique($allRecords))
+        ];
+    }
 }
