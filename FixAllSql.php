@@ -373,7 +373,6 @@ class FixAllSql extends AbstractExternalModule
         $items = [];
         $allRecords = [];
 
-        // Enumerate records
         foreach ($batchInfo["record_batches"] as $batch) {
 
             $records = empty($batch)
@@ -385,43 +384,47 @@ class FixAllSql extends AbstractExternalModule
 
                 foreach ($Proj->eventInfo as $event_id => $eventMeta) {
 
-                    // Respect event scope if provided
+                    // ---- EVENT SCOPE FILTER ----
                     if (!empty($scope["events"])) {
-                        $uen = $Proj->getUniqueEventName($event_id);
-                        if (!in_array($uen, $scope["events"])) {
+                        $uen = $Proj->getUniqueEventNames()[$event_id] ?? null;
+                        if (!$uen || !in_array($uen, $scope["events"])) {
                             continue;
                         }
                     }
 
                     foreach ($sqlFields as $sf) {
-                        $field = $sf["field"];
 
+                        $field = $sf['field'];
+                        $form  = $sf['form'];
+
+                        // ---- METADATA SAFETY ----
                         if (!isset($Proj->metadata[$field])) {
                             continue;
                         }
 
-                        $fieldEvent = $Proj->metadata[$field]['event_id'] ?? null;
-                        if ($fieldEvent && $fieldEvent != $event_id) {
+                        // ---- RULE H GATE: FORM MUST BE ON EVENT ----
+                        if (
+                            !isset($Proj->eventsForms[$event_id]) ||
+                            !in_array($form, $Proj->eventsForms[$event_id])
+                        ) {
                             continue;
                         }
 
+                        // ---- SKIP REPEATING FIELDS (for now) ----
                         if (!empty($Proj->metadata[$field]['repeat_instrument'])) {
                             $this->log("Skipping repeating field {$field}");
                             continue;
                         }
 
-                        // Evaluate SQL (Rule G)
+                        // ---- SQL EVALUATION (RULE G STYLE) ----
                         $enum = $this->sqlEnumForContext(
                             $Proj,
                             $field,
-                            $sf["raw_sql"],
+                            $sf['raw_sql'],
                             $record,
                             $event_id,
                             1
                         );
-
-                        $this->log("SQL ENUM for {$field} record={$record} event={$event_id}: " . var_export($enum, true));
-                        $this->log("SKIP {$field} reason=empty_enum");
 
                         if (!$enum) {
                             continue;
@@ -429,15 +432,15 @@ class FixAllSql extends AbstractExternalModule
 
                         $parsed = \parseEnum($enum);
 
-                        // Enforce SINGLE result
+                        // ---- SINGLE VALUE ENFORCEMENT ----
                         if (count($parsed) !== 1) {
-                            $this->log("Skipping {$field}: SQL returned " . count($parsed) . " results");
+                            $this->log("Skipping {$field}: SQL returned " . count($parsed) . " values");
                             continue;
                         }
 
-                        $expected = array_key_first($parsed);
+                        $expected = (string) array_key_first($parsed);
 
-                        // Get STORED value (not getData)
+                        // ---- STORED VALUE ----
                         $stored = $this->getStoredValue(
                             $project_id,
                             $record,
@@ -446,25 +449,25 @@ class FixAllSql extends AbstractExternalModule
                             1
                         );
 
-                        // Normalize
-                        $stored = ($stored === null) ? '' : (string)$stored;
-                        $expected = (string)$expected;
+                        $stored = ($stored === null) ? '' : (string) $stored;
 
+                        // ---- COMPARE ----
                         if ($stored !== $expected) {
+
                             $items[] = [
-                                "record"   => $record,
-                                "event_id" => $event_id,
-                                "instance" => 1,
-                                "field"    => $field,
-                                "current"  => $stored,
-                                "expected" => $expected,
-                                "raw_sql"  => $sf["raw_sql"],
-                                "form"     => $sf["form"],
-                                "reason"   => $stored === '' ? 'empty' : 'mismatch'
+                                'record'   => $record,
+                                'event_id' => $event_id,
+                                'instance' => 1,
+                                'field'    => $field,
+                                'current'  => $stored,
+                                'expected' => $expected,
+                                'raw_sql'  => $sf['raw_sql'],
+                                'form'     => $form,
+                                'reason'   => ($stored === '') ? 'empty' : 'mismatch'
                             ];
 
                             $this->log(
-                                "DISCOVERED: {$record} {$field} stored='{$stored}' expected='{$expected}'"
+                                "DISCOVERED: {$record} {$field} event={$event_id} stored='{$stored}' expected='{$expected}'"
                             );
                         }
                     }
@@ -473,9 +476,9 @@ class FixAllSql extends AbstractExternalModule
         }
 
         return [
-            "count"   => count($items),
-            "items"   => $items,
-            "records" => array_values(array_unique($allRecords))
+            'count'   => count($items),
+            'items'   => $items,
+            'records' => array_values(array_unique($allRecords))
         ];
     }
 }
