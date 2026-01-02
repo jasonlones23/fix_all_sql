@@ -50,128 +50,144 @@ class FixAllSql extends AbstractExternalModule
         ];
     }
 
-    /** Fix (write) */
+/** Fix (write) */
     public function fix($project_id)
     {
         $this->guard($project_id);
 
-        $simulate = $this->getProjectSetting("simulate_only");
-        $scope = $this->scope($project_id);
+        if ($this->getProjectSetting("simulate_only")) {
+            throw new \Exception("simulate_only is enabled—disable to perform writes.");
+        }
 
-        // Get SQL fields and batch info
+        $scope     = $this->scope($project_id);
         $sqlFields = $this->sqlFields($project_id, $scope);
         $batchInfo = $this->deriveBatching($project_id, count($sqlFields));
-
-        // Discover discrepancies
         $discovered = $this->discoverList($project_id, $sqlFields, $scope, $batchInfo);
 
-        $report['attempted']++;
+        $selection = $this->getProjectSetting("selection_mode")
+            ?: self::DEFAULT_SELECTION_MODE;
 
-        if ($expected === null || $expected === $d["current"]) {
-            $report['unchanged']++;
-            $report['details'][] = [
-                'record' => $d['record'],
-                'field'  => $d['field'],
-                'status' => 'unchanged'
-            ];
-            continue;
-        }
+        $maxBatch = (int) (
+            $this->getProjectSetting("batch_size")
+            ?: $batchInfo["batch_size"]
+        );
 
-        if ($lockedWhole || $lockedField) {
-            $report['locked']++;
-            $report['details'][] = [
-                'record' => $d['record'],
-                'field'  => $d['field'],
-                'status' => 'locked'
-            ];
-            $this->log("Skipped due to lock.");
-            continue;
-        }
-
-        $fixed = 0;
-        $errors = [];
         $Proj = $this->project();
 
-        foreach ($discovered["items"] as $item) {
-            $record   = $item["record"];
-            $event_id = $item["event_id"];
-            $instance = $item["instance"];
-            $field    = $item["field"];
-            $expected = $item["expected"];
-            $current  = $item["current"];
+        // ---- REPORT STRUCTURE ----
+        $report = [
+            'attempted' => 0,
+            'fixed'     => 0,
+            'unchanged' => 0,
+            'locked'    => 0,
+            'errors'    => 0,
+            'details'   => []
+        ];
 
-            $this->log("Processing record {$record}, field {$field} (current='{$current}', expected='{$expected}')");
+        // ---- LOCKING ----
+        $Locking = new \Locking();
+        $Locking->findLocked($Proj, $discovered["records"]);
+        $Locking->findLockedWholeRecord(PROJECT_ID, $discovered["records"]);
 
-            if ($simulate) {
-                $this->log("[SIMULATE] Would update {$field} for record {$record}");
-                $fixed++;
+        foreach ($discovered["items"] as $d) {
+
+            $report['attempted']++;
+
+            $record   = $d['record'];
+            $field    = $d['field'];
+            $event_id = $d['event_id'];
+            $instance = $d['instance'] ?: 1;
+
+            $arm_id = $Proj->eventInfo[$event_id]['arm_id'] ?? null;
+
+            $lockedWhole = isset($Locking->lockedWhole[$record][$arm_id]);
+            $lockedField = isset(
+                $Locking->locked[$record][$event_id][$instance][$field]
+            );
+
+            // ---- LOCK CHECK ----
+            if ($lockedWhole || $lockedField) {
+                $report['locked']++;
+                $report['details'][] = [
+                    'record' => $record,
+                    'field'  => $field,
+                    'status' => 'locked'
+                ];
                 continue;
             }
 
-            // Build payload for REDCap::saveData
+            // ---- RE-EVALUATE SQL ----
+            $enum = $this->sqlEnumForContext(
+                $Proj,
+                $field,
+                $d['raw_sql'],
+                $record,
+                $event_id,
+                $instance
+            );
+
+            if (!$enum) {
+                $report['unchanged']++;
+                continue;
+            }
+
+            $expected = $this->pickValue($enum, $d['current'], $selection);
+
+            // ---- NO CHANGE ----
+            if ($expected === null || (string)$expected === (string)$d['current']) {
+                $report['unchanged']++;
+                $report['details'][] = [
+                    'record' => $record,
+                    'field'  => $field,
+                    'status' => 'unchanged'
+                ];
+                continue;
+            }
+
+            // ---- EVENT NAME (SAFE) ----
+            $event_name = $Proj->eventInfo[$event_id]['event_name'];
+
+            // ---- SAVE ----
             $payload = [
-                "record_id" => $record,
+                'record_id' => $record,
                 $field      => $expected,
-                "redcap_event_name" => $Proj->getUniqueEventNames()[$event_id] ?? ''
+                'redcap_event_name' => $event_name
             ];
 
-            $result = \REDCap::saveData($project_id, "json", json_encode([$payload]), "overwrite");
+            $result = \REDCap::saveData(
+                $project_id,
+                'json',
+                json_encode([$payload]),
+                'overwrite'
+            );
 
-            if (!empty($result["errors"])) {
-
-                $errorText = implode("; ", $result["errors"]);
-
-                if (stripos($errorText, 'not a valid category') !== false) {
-                    $report['invalid']++;
-                    $status = 'invalid_category';
-                } else {
-                    $status = 'error';
-                }
-
-                $report['errors'][] = [
-                    'record' => $d['record'],
-                    'field'  => $d['field'],
-                    'error'  => $errorText
-                ];
-
+            if (!empty($result['errors'])) {
+                $report['errors']++;
                 $report['details'][] = [
-                    'record'   => $d['record'],
-                    'field'    => $d['field'],
-                    'status'   => $status,
-                    'expected' => $expected
+                    'record' => $record,
+                    'field'  => $field,
+                    'status' => 'error',
+                    'error'  => implode('; ', $result['errors'])
                 ];
-
-                $this->log("Save failed: {$errorText}");
             } else {
                 $report['fixed']++;
                 $report['details'][] = [
-                    'record'   => $d['record'],
-                    'field'    => $d['field'],
-                    'status'   => 'fixed',
-                    'value'    => $expected
+                    'record'   => $record,
+                    'field'    => $field,
+                    'from'     => $d['current'],
+                    'to'       => $expected,
+                    'status'   => 'fixed'
                 ];
+            }
 
-                $this->log(
-                    "Fixed SQL: {$d['record']} {$d['field']} => {$expected}"
-                );
+            if ($report['fixed'] >= $maxBatch) {
+                break;
             }
         }
 
-        $this->log("Fix run complete: " . print_r($report, true));
+        $this->log("Fix All SQL summary: " . print_r($report, true));
 
-        return [
-            'summary' => [
-                'attempted' => $report['attempted'],
-                'fixed'     => $report['fixed'],
-                'unchanged' => $report['unchanged'],
-                'locked'    => $report['locked'],
-                'invalid'   => $report['invalid'],
-                'errors'    => count($report['errors']),
-                'remaining' => max(0, $discovered['count'] - $report['fixed'])
-            ],
-            'errors'  => $report['errors'],
-            'details' => $report['details']
-        ];
+        return $report;
     }
 
     /** --- Helpers --- */
