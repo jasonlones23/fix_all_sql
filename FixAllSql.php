@@ -118,22 +118,59 @@ class FixAllSql extends AbstractExternalModule
             $result = \REDCap::saveData($project_id, "json", json_encode([$payload]), "overwrite");
 
             if (!empty($result["errors"])) {
-                $errors[] = [
-                    "record" => $record,
-                    "field"  => $field,
-                    "error"  => implode("; ", $result["errors"])
+
+                $errorText = implode("; ", $result["errors"]);
+
+                if (stripos($errorText, 'not a valid category') !== false) {
+                    $report['invalid']++;
+                    $status = 'invalid_category';
+                } else {
+                    $status = 'error';
+                }
+
+                $report['errors'][] = [
+                    'record' => $d['record'],
+                    'field'  => $d['field'],
+                    'error'  => $errorText
                 ];
-                $this->log("Error saving data for {$record}, {$field}: " . implode("; ", $result["errors"]));
+
+                $report['details'][] = [
+                    'record'   => $d['record'],
+                    'field'    => $d['field'],
+                    'status'   => $status,
+                    'expected' => $expected
+                ];
+
+                $this->log("Save failed: {$errorText}");
             } else {
-                $fixed++;
-                $this->log("Fixed {$field} for record {$record} to '{$expected}'");
+                $report['fixed']++;
+                $report['details'][] = [
+                    'record'   => $d['record'],
+                    'field'    => $d['field'],
+                    'status'   => 'fixed',
+                    'value'    => $expected
+                ];
+
+                $this->log(
+                    "Fixed SQL: {$d['record']} {$d['field']} => {$expected}"
+                );
             }
         }
 
+        $this->log("Fix run complete: " . print_r($report, true));
+
         return [
-            "fixed"     => $fixed,
-            "errors"    => $errors,
-            "remaining" => max(0, $discovered["count"] - $fixed)
+            'summary' => [
+                'attempted' => $report['attempted'],
+                'fixed'     => $report['fixed'],
+                'unchanged' => $report['unchanged'],
+                'locked'    => $report['locked'],
+                'invalid'   => $report['invalid'],
+                'errors'    => count($report['errors']),
+                'remaining' => max(0, $discovered['count'] - $report['fixed'])
+            ],
+            'errors'  => $report['errors'],
+            'details' => $report['details']
         ];
     }
 
