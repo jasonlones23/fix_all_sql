@@ -206,14 +206,12 @@ public function discover($project_id)
         while (($row = fgetcsv($fp)) !== false) {
             $rec = array_combine($header, $row);
 
-            $raw = trim((string) $rec["select_choices_or_calculations"]);
+            $fieldType = strtolower(trim($rec["field_type"] ?? ''));
+                if ($fieldType !== 'sql') {
+                    continue;
+                }
 
-            // Detect Dynamic SQL (Rule G / Rule H compatible)
-            $isSql = stripos(ltrim($raw), "select ") === 0;
-
-            if (!$isSql) {
-                continue;
-            }
+                $raw = trim((string) $rec["select_choices_or_calculations"]);
 
             if (
                 !empty($scope["instruments"]) &&
@@ -232,6 +230,7 @@ public function discover($project_id)
         fclose($fp);
         return $list;
         $this->log("SQL FIELD: {$rec['field_name']} RAW={$raw}");
+        $this->log("DD ROW field={$rec['field_name']} form={$rec['form_name']} type={$rec['field_type']}");
     }
 
     /** Batching strategy (mirrors Rule H for calc fields) */
