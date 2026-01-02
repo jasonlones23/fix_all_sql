@@ -299,17 +299,22 @@ class FixAllSql extends AbstractExternalModule
 
     private function getStoredValue($project_id, $record, $event_id, $field, $instance)
     {
-        $instance = ($instance === '' || $instance === null) ? 1 : (int)$instance;
+        if ($instance === 1 && !$this->project()->isRepeatingProject()) {
+            $instance = null;
+        }
 
         $sql = "
             SELECT value
-            FROM redcap_data
-            WHERE project_id = ?
-            AND record = ?
-            AND event_id = ?
-            AND field_name = ?
-            AND instance = ?
-            LIMIT 1
+                FROM redcap_data
+                WHERE project_id = ?
+                AND record = ?
+                AND event_id = ?
+                AND field_name = ?
+                AND (
+                        (? IS NULL AND instance IS NULL)
+                    OR (? IS NOT NULL AND instance = ?)
+                )
+                LIMIT 1;
         ";
 
         return \db_result(\db_query(
