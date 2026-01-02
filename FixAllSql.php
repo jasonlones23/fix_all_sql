@@ -237,6 +237,54 @@ public function discover($project_id)
         return $list;
     }
 
+    /** Batching strategy (mirrors Rule H for calc fields) */
+    private function deriveBatching($project_id, $numSqlFields)
+    {
+        if ($numSqlFields > 300) {
+            $batchSize = 5;
+        } elseif ($numSqlFields > 30) {
+            $batchSize = 20;
+        } else {
+            $batchSize = 100;
+        }
+
+        $recordCount = \Records::getRecordCount(PROJECT_ID);
+        $maxThreshold = (int) $this->getSystemSetting("max_records_threshold");
+        if ($maxThreshold && $recordCount > $maxThreshold) {
+            throw new \Exception(
+                "Safety cut-off: {$recordCount} > {$maxThreshold}"
+            );
+        }
+        if ($recordCount > $batchSize) {
+            $records = \Records::getRecordList(PROJECT_ID, null, true);
+            $recordBatches = array_chunk($records, $batchSize);
+        } else {
+            $recordBatches = [null]; // ALL records
+        }
+        return ["batch_size" => $batchSize, "record_batches" => $recordBatches];
+    }
+
+    private function getStoredValue($project_id, $record, $event_id, $field, $instance)
+    {
+        $instance = ($instance === '' || $instance === null) ? 1 : (int)$instance;
+
+        $sql = "
+            SELECT value
+            FROM redcap_data
+            WHERE project_id = ?
+            AND record = ?
+            AND event_id = ?
+            AND field_name = ?
+            AND instance = ?
+            LIMIT 1
+        ";
+
+        return \db_result(\db_query(
+            $sql,
+            [$project_id, $record, $event_id, $field, $instance]
+        ), 0);
+    }
+
     /** Core discovery */
     private function discoverList($project_id, $sqlFields, $scope, $batchInfo)
     {
