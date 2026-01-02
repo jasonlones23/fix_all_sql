@@ -261,6 +261,27 @@ public function discover($project_id)
         return ["batch_size" => $batchSize, "record_batches" => $recordBatches];
     }
 
+    private function getStoredValue($project_id, $record, $event_id, $field, $instance)
+    {
+        $instance = ($instance === '' || $instance === null) ? 1 : (int)$instance;
+
+        $sql = "
+            SELECT value
+            FROM redcap_data
+            WHERE project_id = ?
+            AND record = ?
+            AND event_id = ?
+            AND field_name = ?
+            AND instance = ?
+            LIMIT 1
+        ";
+
+        return \db_result(\db_query(
+            $sql,
+            [$project_id, $record, $event_id, $field, $instance]
+        ), 0);
+    }
+
     /** Core discovery */
 private function discoverList($project_id, $sqlFields, $scope, $batchInfo)
 {
@@ -268,143 +289,91 @@ private function discoverList($project_id, $sqlFields, $scope, $batchInfo)
     $items = [];
     $allRecords = [];
 
-    // Only field names
-    $fieldNames = array_column($sqlFields, "field");
-
-    // Loop over record batches (or all records if batch is empty)
+    // Enumerate records
     foreach ($batchInfo["record_batches"] as $batch) {
 
-        // Fetch data from REDCap
-        $data = \REDCap::getData(
-            $project_id,
-            "array",
-            empty($batch) ? null : $batch, // null = all records
-            $fieldNames
-        );
+        $records = empty($batch)
+            ? \Records::getRecordList(PROJECT_ID, null, true)
+            : $batch;
 
-        $this->log("DEBUG getData() returned records: " . count($data));
+        foreach ($records as $record) {
+            $allRecords[] = $record;
 
-        // Iterate records
-        foreach ($data as $record_id => $events) {
-            $allRecords[] = $record_id;
+            foreach ($Proj->eventInfo as $event_id => $eventMeta) {
 
-            foreach ($events as $event_id => $instances) {
-
-                // Handle non-repeating fields
-                if (isset($instances[''])) {
-                    $instancesArr = ['' => $instances['']];
-                } else {
-                    $instancesArr = $instances;
+                // Respect event scope if provided
+                if (!empty($scope["events"])) {
+                    $uen = $Proj->getUniqueEventName($event_id);
+                    if (!in_array($uen, $scope["events"])) {
+                        continue;
+                    }
                 }
 
-                foreach ($instancesArr as $instance => $row) {
+                foreach ($sqlFields as $sf) {
+                    $field = $sf["field"];
 
-                    foreach ($sqlFields as $sf) {
-                        $field = $sf["field"];
+                    // Evaluate SQL (Rule G)
+                    $enum = $this->sqlEnumForContext(
+                        $Proj,
+                        $field,
+                        $sf["raw_sql"],
+                        $record,
+                        $event_id,
+                        1
+                    );
 
-                        if (!isset($row[$field])) {
-                            continue; // field not in this row
-                        }
+                    if (!$enum) {
+                        continue;
+                    }
 
-                        $current = is_array($row[$field]) ? $row[$field] : (string) $row[$field];
+                    $parsed = \parseEnum($enum);
 
-                        $enum = $this->sqlEnumForContext(
-                            $Proj,
-                            $field,
-                            $sf["raw_sql"],
-                            $record_id,
-                            $event_id,
-                            $instance
-                        );
+                    // Enforce SINGLE result
+                    if (count($parsed) !== 1) {
+                        $this->log("Skipping {$field}: SQL returned " . count($parsed) . " results");
+                        continue;
+                    }
 
-                        $expected = $this->pickValue(
-                            $enum,
-                            $current,
-                            $this->getProjectSetting("selection_mode") ?: self::DEFAULT_SELECTION_MODE
-                        );
+                    $expected = array_key_first($parsed);
 
-                        if ($expected === null || $current === $expected) {
-                            continue;
-                        }
+                    // Get STORED value (not getData)
+                    $stored = $this->getStoredValue(
+                        $project_id,
+                        $record,
+                        $event_id,
+                        $field,
+                        1
+                    );
 
+                    // Normalize
+                    $stored = ($stored === null) ? '' : (string)$stored;
+                    $expected = (string)$expected;
+
+                    if ($stored !== $expected) {
                         $items[] = [
-                            "record" => $record_id,
+                            "record"   => $record,
                             "event_id" => $event_id,
-                            "instance" => $instance,
-                            "field" => $field,
-                            "current" => $current,
+                            "instance" => 1,
+                            "field"    => $field,
+                            "current"  => $stored,
                             "expected" => $expected,
-                            "raw_sql" => $sf["raw_sql"],
-                            "form" => $sf["form"],
+                            "raw_sql"  => $sf["raw_sql"],
+                            "form"     => $sf["form"],
+                            "reason"   => $stored === '' ? 'empty' : 'mismatch'
                         ];
+
+                        $this->log(
+                            "DISCOVERED: {$record} {$field} stored='{$stored}' expected='{$expected}'"
+                        );
                     }
                 }
             }
         }
-
-        unset($data); // free memory
     }
 
     return [
-        "count" => count($items),
-        "items" => $items,
-        "records" => array_values(array_unique($allRecords)),
+        "count"   => count($items),
+        "items"   => $items,
+        "records" => array_values(array_unique($allRecords))
     ];
-}
-
-    /** Rule G-style SQL enum evaluation */
-    private function sqlEnumForContext(
-        $Proj,
-        $field,
-        $rawSql,
-        $record,
-        $event_id,
-        $instance
-    ) {
-        if (\Piping::containsSpecialTags($rawSql)) {
-            return \getSqlFieldEnum(
-                $rawSql,
-                $Proj->project_id,
-                $record,
-                $event_id,
-                $instance,
-                null,
-                null,
-                $Proj->metadata[$field]["form_name"]
-            );
-        }
-        return \getSqlFieldEnum($rawSql);
-    }
-
-    /** Selection policy for multi-result SQL */
-    private function pickValue($enumString, $current, $mode)
-    {
-        if (!$enumString || trim($enumString) === "") {
-            return null;
-        }
-        $parsed = \parseEnum($enumString);
-        if (empty($parsed)) {
-            return null;
-        }
-        if (
-            $mode === "keep_if_valid" &&
-            $current !== "" &&
-            array_key_exists($current, $parsed)
-        ) {
-            return $current;
-        }
-        $codes = array_keys($parsed);
-        switch ($mode) {
-            case "first":
-                return (string) $codes[0];
-            case "min":
-                return (string) min(array_map("strval", $codes));
-            case "max":
-                return (string) max(array_map("strval", $codes));
-            case "none":
-                return null;
-            default:
-                return (string) $codes[0];
-        }
-    }
 }
