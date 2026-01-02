@@ -194,91 +194,47 @@ public function discover($project_id)
         return $Proj;
     }
 
-    /** Enumerate SQL fields */
-    private
-    function sqlFields($project_id, $scope) {
-        $ddCsv = \REDCap::getDataDictionary($project_id, "csv");
+    /** Enumerate SQL fields safely using metadata array */
+    private function sqlFields($project_id, $scope)
+    {
+        $metadata = \REDCap::getDataDictionary($project_id, "array");
+
+        if (empty($metadata) || !is_array($metadata)) {
+            $this->log("No metadata returned for project {$project_id}");
+            return [];
+        }
+
         $list = [];
-        $fp = fopen("php://temp", "r+");
-        fwrite($fp, $ddCsv);
-        rewind($fp);
-        $header = fgetcsv($fp);
-        while (($row = fgetcsv($fp)) !== false) {
-            $rec = array_combine($header, $row);
 
-            $fieldType = strtolower(trim($rec["field_type"] ?? ''));
-                if ($fieldType !== 'sql') {
-                    continue;
-                }
+        foreach ($metadata as $field => $rec) {
 
-                $raw = trim((string) $rec["select_choices_or_calculations"]);
+            // Trim raw SQL/calculations
+            $raw = trim((string) ($rec['select_choices_or_calculations'] ?? ''));
 
-            if (
-                !empty($scope["instruments"]) &&
-                !in_array($rec["form_name"], $scope["instruments"])
-            ) {
+            // Detect Dynamic SQL (Rule G / Rule H compatible)
+            $isSql = stripos($raw, "select ") === 0 || \Piping::containsSpecialTags($raw);
+
+            if (!$isSql) {
+                continue;
+            }
+
+            // Respect instrument scope
+            if (!empty($scope['instruments']) && !in_array($rec['form_name'], $scope['instruments'])) {
                 continue;
             }
 
             $list[] = [
-                "field" => $rec["field_name"],
-                "form" => $rec["form_name"],
-                "raw_sql" => $raw,
+                'field'   => $field,
+                'form'    => $rec['form_name'],
+                'raw_sql' => $raw,
             ];
+
+            $this->log("SQL field detected: {$field} (form={$rec['form_name']})");
         }
 
-        fclose($fp);
+        $this->log("Total SQL fields found: " . count($list));
+
         return $list;
-        $this->log("SQL FIELD: {$rec['field_name']} RAW={$raw}");
-        $this->log("DD ROW field={$rec['field_name']} form={$rec['form_name']} type={$rec['field_type']}");
-    }
-
-    /** Batching strategy (mirrors Rule H for calc fields) */
-    private function deriveBatching($project_id, $numSqlFields)
-    {
-        if ($numSqlFields > 300) {
-            $batchSize = 5;
-        } elseif ($numSqlFields > 30) {
-            $batchSize = 20;
-        } else {
-            $batchSize = 100;
-        }
-
-        $recordCount = \Records::getRecordCount(PROJECT_ID);
-        $maxThreshold = (int) $this->getSystemSetting("max_records_threshold");
-        if ($maxThreshold && $recordCount > $maxThreshold) {
-            throw new \Exception(
-                "Safety cut-off: {$recordCount} > {$maxThreshold}"
-            );
-        }
-        if ($recordCount > $batchSize) {
-            $records = \Records::getRecordList(PROJECT_ID, null, true);
-            $recordBatches = array_chunk($records, $batchSize);
-        } else {
-            $recordBatches = [null]; // ALL records
-        }
-        return ["batch_size" => $batchSize, "record_batches" => $recordBatches];
-    }
-
-    private function getStoredValue($project_id, $record, $event_id, $field, $instance)
-    {
-        $instance = ($instance === '' || $instance === null) ? 1 : (int)$instance;
-
-        $sql = "
-            SELECT value
-            FROM redcap_data
-            WHERE project_id = ?
-            AND record = ?
-            AND event_id = ?
-            AND field_name = ?
-            AND instance = ?
-            LIMIT 1
-        ";
-
-        return \db_result(\db_query(
-            $sql,
-            [$project_id, $record, $event_id, $field, $instance]
-        ), 0);
     }
 
     /** Core discovery */
