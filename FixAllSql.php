@@ -94,7 +94,7 @@ public function fix($project_id)
         $payload = [
             "record_id" => $record,
             $field      => $expected,
-            "redcap_event_name" => $Proj->getUniqueEventName($event_id),
+            "redcap_event_name" => $Proj->getUniqueEventNames()[$event_id] ?? ''
         ];
 
         $result = \REDCap::saveData($project_id, "json", json_encode([$payload]), "overwrite");
