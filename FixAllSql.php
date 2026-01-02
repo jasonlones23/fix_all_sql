@@ -209,8 +209,7 @@ public function discover($project_id)
             $raw = trim((string) $rec["select_choices_or_calculations"]);
 
             // Detect Dynamic SQL (Rule G / Rule H compatible)
-            $isSql =
-                stripos($raw, "select ") === 0 || \Piping::containsSpecialTags($raw);
+            $isSql = stripos(ltrim($raw), "select ") === 0;
 
             if (!$isSql) {
                 continue;
@@ -312,6 +311,20 @@ public function discover($project_id)
                     foreach ($sqlFields as $sf) {
                         $field = $sf["field"];
 
+                        if (!isset($Proj->metadata[$field])) {
+                            continue;
+                        }
+
+                        $fieldEvent = $Proj->metadata[$field]['event_id'] ?? null;
+                        if ($fieldEvent && $fieldEvent != $event_id) {
+                            continue;
+                        }
+
+                        if (!empty($Proj->metadata[$field]['repeat_instrument'])) {
+                            $this->log("Skipping repeating field {$field}");
+                            continue;
+                        }
+
                         // Evaluate SQL (Rule G)
                         $enum = $this->sqlEnumForContext(
                             $Proj,
@@ -321,6 +334,8 @@ public function discover($project_id)
                             $event_id,
                             1
                         );
+
+                        $this->log("SQL ENUM for {$field} record={$record} event={$event_id}: " . var_export($enum, true));
 
                         if (!$enum) {
                             continue;
