@@ -285,6 +285,25 @@ public function discover($project_id)
         ), 0);
     }
 
+    /*** Evaluate SQL field in context (Rule G-style)*/
+    private function sqlEnumForContext($Proj, $field, $rawSql, $record, $event_id, $instance)
+    {
+        if (\Piping::containsSpecialTags($rawSql)) {
+            return \getSqlFieldEnum(
+                $rawSql,
+                $Proj->project_id,
+                $record,
+                $event_id,
+                $instance,
+                null,
+                null,
+                $Proj->metadata[$field]["form_name"]
+            );
+        }
+
+        return \getSqlFieldEnum($rawSql);
+    }
+
     /** Core discovery */
     private function discoverList($project_id, $sqlFields, $scope, $batchInfo)
     {
