@@ -337,6 +337,35 @@ class FixAllSql extends AbstractExternalModule
         return \getSqlFieldEnum($rawSql);
     }
 
+        /*** Decide which value to write based on selection mode
+        * Mirrors Rule H behavior, simplified for single-value SQL */
+    private function pickValue($enum, $current, $mode)
+    {
+        if (!$enum) {
+            return null;
+        }
+
+        $parsed = \parseEnum($enum);
+
+        // Enforce SINGLE result
+        if (count($parsed) !== 1) {
+            return null;
+        }
+
+        $expected = (string) array_key_first($parsed);
+        $current  = (string) $current;
+
+        switch ($mode) {
+
+            case 'always_replace':
+                return $expected;
+
+            case 'keep_if_valid':
+            default:
+                return ($current === $expected) ? null : $expected;
+        }
+    }
+
     /** Core discovery */
     private function discoverList($project_id, $sqlFields, $scope, $batchInfo)
     {
