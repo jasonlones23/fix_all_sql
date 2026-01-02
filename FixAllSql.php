@@ -231,6 +231,7 @@ public function discover($project_id)
 
         fclose($fp);
         return $list;
+        $this->log("SQL FIELD: {$rec['field_name']} RAW={$raw}");
     }
 
     /** Batching strategy (mirrors Rule H for calc fields) */
@@ -336,6 +337,7 @@ public function discover($project_id)
                         );
 
                         $this->log("SQL ENUM for {$field} record={$record} event={$event_id}: " . var_export($enum, true));
+                        $this->log("SKIP {$field} reason=empty_enum");
 
                         if (!$enum) {
                             continue;
