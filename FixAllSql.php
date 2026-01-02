@@ -11,113 +11,131 @@ class FixAllSql extends AbstractExternalModule
      */
     const DEFAULT_SELECTION_MODE = "keep_if_valid";
 
- /** Dry-run (discover) */
-public function discover($project_id)
-{
-    $this->guard($project_id);
+    /** Dry-run (discover) */
+    public function discover($project_id)
+    {
+        $this->guard($project_id);
 
-    $scope = $this->scope($project_id);
-    $this->log("=== Fix All SQL: Discover Start ===");
-    $this->log("Scope: " . print_r($scope, true));
+        $scope = $this->scope($project_id);
+        $this->log("=== Fix All SQL: Discover Start ===");
+        $this->log("Scope: " . print_r($scope, true));
 
-    $sqlFields = $this->sqlFields($project_id, $scope);
-    $this->log("SQL Fields found: " . count($sqlFields));
+        $sqlFields = $this->sqlFields($project_id, $scope);
+        $this->log("SQL Fields found: " . count($sqlFields));
 
-    if (empty($sqlFields)) {
-        $this->log("No SQL fields found for this project/scope.");
-        return ["count" => 0, "sample" => [], "records" => []];
-    }
-
-    $batchInfo = $this->deriveBatching($project_id, count($sqlFields));
-    $this->log("Batching info: " . print_r($batchInfo, true));
-
-    // Discover discrepancies
-    $result = $this->discoverList($project_id, $sqlFields, $scope, $batchInfo);
-
-    $this->log("Discrepancies found: " . count($result["items"]));
-    if (!empty($result["items"])) {
-        foreach (array_slice($result["items"], 0, 10) as $d) { // first 10 sample
-            $this->log("Discrepancy sample: " . print_r($d, true));
+        if (empty($sqlFields)) {
+            $this->log("No SQL fields found for this project/scope.");
+            return ["count" => 0, "sample" => [], "records" => []];
         }
+
+        $batchInfo = $this->deriveBatching($project_id, count($sqlFields));
+        $this->log("Batching info: " . print_r($batchInfo, true));
+
+        // Discover discrepancies
+        $result = $this->discoverList($project_id, $sqlFields, $scope, $batchInfo);
+
+        $this->log("Discrepancies found: " . count($result["items"]));
+        if (!empty($result["items"])) {
+            foreach (array_slice($result["items"], 0, 10) as $d) { // first 10 sample
+                $this->log("Discrepancy sample: " . print_r($d, true));
+            }
+        }
+
+        $this->log("=== Fix All SQL: Discover End ===");
+
+        return [
+            "count" => $result["count"],
+            "sample" => array_slice($result["items"], 0, 25),
+            "records" => $result["records"],
+        ];
     }
 
-    $this->log("=== Fix All SQL: Discover End ===");
+    /** Fix (write) */
+    public function fix($project_id)
+    {
+        $this->guard($project_id);
 
-    return [
-        "count" => $result["count"],
-        "sample" => array_slice($result["items"], 0, 25),
-        "records" => $result["records"],
-    ];
-}
+        $simulate = $this->getProjectSetting("simulate_only");
+        $scope = $this->scope($project_id);
 
-/** Fix (write) */
-public function fix($project_id)
-{
-    $this->guard($project_id);
+        // Get SQL fields and batch info
+        $sqlFields = $this->sqlFields($project_id, $scope);
+        $batchInfo = $this->deriveBatching($project_id, count($sqlFields));
 
-    $simulate = $this->getProjectSetting("simulate_only");
-    $scope = $this->scope($project_id);
+        // Discover discrepancies
+        $discovered = $this->discoverList($project_id, $sqlFields, $scope, $batchInfo);
 
-    // Get SQL fields and batch info
-    $sqlFields = $this->sqlFields($project_id, $scope);
-    $batchInfo = $this->deriveBatching($project_id, count($sqlFields));
+        $report['attempted']++;
 
-    // Discover discrepancies
-    $discovered = $this->discoverList($project_id, $sqlFields, $scope, $batchInfo);
-
-    if (empty($discovered["items"])) {
-        $this->log("No discrepancies found — nothing to fix.");
-        return ["fixed" => 0, "errors" => [], "remaining" => 0];
-    }
-
-    $fixed = 0;
-    $errors = [];
-    $Proj = $this->project();
-
-    foreach ($discovered["items"] as $item) {
-        $record   = $item["record"];
-        $event_id = $item["event_id"];
-        $instance = $item["instance"];
-        $field    = $item["field"];
-        $expected = $item["expected"];
-        $current  = $item["current"];
-
-        $this->log("Processing record {$record}, field {$field} (current='{$current}', expected='{$expected}')");
-
-        if ($simulate) {
-            $this->log("[SIMULATE] Would update {$field} for record {$record}");
-            $fixed++;
+        if ($expected === null || $expected === $d["current"]) {
+            $report['unchanged']++;
+            $report['details'][] = [
+                'record' => $d['record'],
+                'field'  => $d['field'],
+                'status' => 'unchanged'
+            ];
             continue;
         }
 
-        // Build payload for REDCap::saveData
-        $payload = [
-            "record_id" => $record,
-            $field      => $expected,
-            "redcap_event_name" => $Proj->getUniqueEventNames()[$event_id] ?? ''
-        ];
-
-        $result = \REDCap::saveData($project_id, "json", json_encode([$payload]), "overwrite");
-
-        if (!empty($result["errors"])) {
-            $errors[] = [
-                "record" => $record,
-                "field"  => $field,
-                "error"  => implode("; ", $result["errors"])
+        if ($lockedWhole || $lockedField) {
+            $report['locked']++;
+            $report['details'][] = [
+                'record' => $d['record'],
+                'field'  => $d['field'],
+                'status' => 'locked'
             ];
-            $this->log("Error saving data for {$record}, {$field}: " . implode("; ", $result["errors"]));
-        } else {
-            $fixed++;
-            $this->log("Fixed {$field} for record {$record} to '{$expected}'");
+            $this->log("Skipped due to lock.");
+            continue;
         }
-    }
 
-    return [
-        "fixed"     => $fixed,
-        "errors"    => $errors,
-        "remaining" => max(0, $discovered["count"] - $fixed)
-    ];
-}
+        $fixed = 0;
+        $errors = [];
+        $Proj = $this->project();
+
+        foreach ($discovered["items"] as $item) {
+            $record   = $item["record"];
+            $event_id = $item["event_id"];
+            $instance = $item["instance"];
+            $field    = $item["field"];
+            $expected = $item["expected"];
+            $current  = $item["current"];
+
+            $this->log("Processing record {$record}, field {$field} (current='{$current}', expected='{$expected}')");
+
+            if ($simulate) {
+                $this->log("[SIMULATE] Would update {$field} for record {$record}");
+                $fixed++;
+                continue;
+            }
+
+            // Build payload for REDCap::saveData
+            $payload = [
+                "record_id" => $record,
+                $field      => $expected,
+                "redcap_event_name" => $Proj->getUniqueEventNames()[$event_id] ?? ''
+            ];
+
+            $result = \REDCap::saveData($project_id, "json", json_encode([$payload]), "overwrite");
+
+            if (!empty($result["errors"])) {
+                $errors[] = [
+                    "record" => $record,
+                    "field"  => $field,
+                    "error"  => implode("; ", $result["errors"])
+                ];
+                $this->log("Error saving data for {$record}, {$field}: " . implode("; ", $result["errors"]));
+            } else {
+                $fixed++;
+                $this->log("Fixed {$field} for record {$record} to '{$expected}'");
+            }
+        }
+
+        return [
+            "fixed"     => $fixed,
+            "errors"    => $errors,
+            "remaining" => max(0, $discovered["count"] - $fixed)
+        ];
+    }
 
     /** --- Helpers --- */
 
