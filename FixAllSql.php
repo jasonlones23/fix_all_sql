@@ -248,20 +248,26 @@ class FixAllSql extends AbstractExternalModule
 
                     $expected = (string)array_key_first($parsed);
 
+                    // Determine if field is repeating
+                    $isRepeating = !empty($Proj->metadata[$field]['repeat_instrument']);
+
                     // Get stored value using REDCap::getData
                     $storedData = \REDCap::getData(
                         $project_id,
                         'array',
                         $record,
                         $field,
-                        $event_id,
-                        1
+                        $event_id
                     );
 
-                    $stored = $storedData[$record][$event_id][1][$field] ?? null;
-
-                    // Normalize
-                    $stored   = ($stored === null) ? '' : (string)$stored;
+                    // For repeating fields, include instance; otherwise, no instance
+                    if ($isRepeating) {
+                        $instance = 1; // default instance for now
+                        $stored = $storedData[$record][$event_id][$instance][$field] ?? null;
+                    } else {
+                        $stored = $storedData[$record][$event_id][$field] ?? null;
+                    }
+                    $stored = ($stored === null) ? '' : (string)$stored;
 
                     // 🔍 DEBUG COMPARISON
                     $this->log("COMPARE record={$record} field={$field} event_id={$event_id}");
@@ -381,6 +387,8 @@ class FixAllSql extends AbstractExternalModule
             $parsed   = \parseEnum($enum);
             $expected = (string) array_key_first($parsed);
 
+            $isRepeating = !empty($Proj->metadata[$field]['repeat_instrument']);
+            
             // Get current stored value
             $storedData = \REDCap::getData(
                 $project_id,
@@ -390,7 +398,12 @@ class FixAllSql extends AbstractExternalModule
                 $event_id,
                 $instance
             );
-            $current = $storedData[$record][$event_id][$instance][$field] ?? null;
+            
+            if ($isRepeating) {
+                $current = $storedData[$record][$event_id][$instance][$field] ?? null;
+            } else {
+                $current = $storedData[$record][$event_id][$field] ?? null;
+            }
             $current = ($current === null) ? '' : (string)$current;
 
             // ---- NO CHANGE ----
