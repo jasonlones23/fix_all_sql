@@ -278,7 +278,7 @@ class FixAllSql extends AbstractExternalModule
             $records = \Records::getRecordList(PROJECT_ID, null, true);
             $recordBatches = array_chunk($records, $batchSize);
         } else {
-            $recordBatches = [null]; // ALL records
+            $recordBatches = [ [] ]; // ALL records
         }
         return ["batch_size" => $batchSize, "record_batches" => $recordBatches];
     }
