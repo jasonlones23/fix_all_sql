@@ -230,44 +230,30 @@ class FixAllSql extends AbstractExternalModule
     /** Enumerate SQL fields safely using metadata array */
     private function sqlFields($project_id, $scope)
     {
-        $metadata = \REDCap::getDataDictionary($project_id, "array");
+        $Proj = $this->project();
+        $fields = [];
 
-        if (empty($metadata) || !is_array($metadata)) {
-            $this->log("No metadata returned for project {$project_id}");
-            return [];
-        }
+        foreach ($Proj->metadata as $field => $meta) {
 
-        $list = [];
-
-        foreach ($metadata as $field => $rec) {
-
-            // Trim raw SQL/calculations
-            $raw = trim((string) ($rec['select_choices_or_calculations'] ?? ''));
-
-            // Detect Dynamic SQL (Rule G / Rule H compatible)
-            $isSql = stripos($raw, "select ") === 0 || \Piping::containsSpecialTags($raw);
-
-            if (!$isSql) {
+            // Respect instrument scope ONLY if provided
+            if (!empty($scope['instruments']) && !in_array($meta['form_name'], $scope['instruments'])) {
                 continue;
             }
 
-            // Respect instrument scope
-            if (!empty($scope['instruments']) && !in_array($rec['form_name'], $scope['instruments'])) {
-                continue;
-            }
+            $raw = trim((string)($meta['element_enum'] ?? ''));
+            if ($raw === '') continue;
 
-            $list[] = [
+            // Detect SQL reliably
+            if (stripos($raw, 'select') !== 0) continue;
+
+            $fields[] = [
                 'field'   => $field,
-                'form'    => $rec['form_name'],
-                'raw_sql' => $raw,
+                'form'    => $meta['form_name'],
+                'raw_sql' => $raw
             ];
-
-            $this->log("SQL field detected: {$field} (form={$rec['form_name']})");
         }
 
-        $this->log("Total SQL fields found: " . count($list));
-
-        return $list;
+        return $fields;
     }
 
     /** Batching strategy (mirrors Rule H for calc fields) */
@@ -297,16 +283,33 @@ class FixAllSql extends AbstractExternalModule
         return ["batch_size" => $batchSize, "record_batches" => $recordBatches];
     }
 
-    private function getStoredValue($project_id, $record, $event_id, $field, $instance)
+    private function getStoredValue($project_id, $record, $event_id, $field, $instance = null)
     {
         $Proj = $this->project();
 
-        // Determine correct instance for non-repeating projects
-        if (empty($Proj->repeatingFormsEvents)) {
-            $instance = null;
-        } elseif ($instance === '' || $instance === null) {
-            $instance = 1;
+        $isRepeating = !empty($Proj->repeatingFormsEvents);
+
+        if (!$isRepeating) {
+            $sql = "
+                SELECT value
+                FROM redcap_data
+                WHERE project_id = ?
+                AND record = ?
+                AND event_id = ?
+                AND field_name = ?
+                AND instance IS NULL
+                LIMIT 1
+            ";
+            return db_result(db_query($sql, [
+                $project_id,
+                $record,
+                $event_id,
+                $field
+            ]), 0);
         }
+
+        // Repeating project
+        $instance = $instance ?: 1;
 
         $sql = "
             SELECT value
@@ -315,17 +318,17 @@ class FixAllSql extends AbstractExternalModule
             AND record = ?
             AND event_id = ?
             AND field_name = ?
-            AND (
-                    (? IS NULL AND instance IS NULL)
-                OR (? IS NOT NULL AND instance = ?)
-            )
+            AND instance = ?
             LIMIT 1
         ";
 
-        return \db_result(\db_query(
-            $sql,
-            [$project_id, $record, $event_id, $field, $instance, $instance, $instance]
-        ), 0);
+        return db_result(db_query($sql, [
+            $project_id,
+            $record,
+            $event_id,
+            $field,
+            $instance
+        ]), 0);
     }
 
     /*** Evaluate SQL field in context (Rule G-style)*/
@@ -381,105 +384,70 @@ class FixAllSql extends AbstractExternalModule
     {
         $Proj = $this->project();
         $items = [];
-        $allRecords = [];
+        $recordsSeen = [];
 
-        foreach ($batchInfo["record_batches"] as $batch) {
+        $records = \Records::getRecordList($project_id);
 
-            $records = empty($batch)
-                ? \Records::getRecordList(PROJECT_ID, null, true)
-                : $batch;
+        foreach ($records as $record) {
+            $recordsSeen[] = $record;
 
-            foreach ($records as $record) {
-                $allRecords[] = $record;
+            foreach ($Proj->eventInfo as $event_id => $eventMeta) {
 
-                foreach ($Proj->eventInfo as $event_id => $eventMeta) {
+                // Respect event scope ONLY if provided
+                if (!empty($scope['events'])) {
+                    $uen = $eventMeta['name'];
+                    if (!in_array($uen, $scope['events'])) continue;
+                }
 
-                    // ---- EVENT SCOPE FILTER ----
-                    if (!empty($scope["events"])) {
-                        $uen = $Proj->getUniqueEventNames()[$event_id] ?? null;
-                        if (!$uen || !in_array($uen, $scope["events"])) {
-                            continue;
-                        }
+                foreach ($sqlFields as $sf) {
+                    $field = $sf['field'];
+
+                    // Field-event mismatch
+                    if (!empty($Proj->metadata[$field]['event_id']) &&
+                        $Proj->metadata[$field]['event_id'] != $event_id) {
+                        continue;
                     }
 
-                    foreach ($sqlFields as $sf) {
+                    // Evaluate SQL
+                    $enum = $this->sqlEnumForContext(
+                        $Proj,
+                        $field,
+                        $sf['raw_sql'],
+                        $record,
+                        $event_id,
+                        null
+                    );
 
-                        $field = $sf['field'];
-                        $form  = $sf['form'];
+                    if (!$enum) continue;
 
-                        // ---- METADATA SAFETY ----
-                        if (!isset($Proj->metadata[$field])) {
-                            continue;
-                        }
+                    $parsed = parseEnum($enum);
+                    if (count($parsed) !== 1) continue;
 
-                        // ---- RULE H GATE: FORM MUST BE ON EVENT ----
-                        if (
-                            !isset($Proj->eventsForms[$event_id]) ||
-                            !in_array($form, $Proj->eventsForms[$event_id])
-                        ) {
-                            continue;
-                        }
+                    $expected = (string)array_key_first($parsed);
 
-                        // ---- SKIP REPEATING FIELDS (for now) ----
-                        if (!empty($Proj->metadata[$field]['repeat_instrument'])) {
-                            $this->log("Skipping repeating field {$field}");
-                            continue;
-                        }
+                    // Get stored value (THIS WAS THE BUG)
+                    $stored = $this->getStoredValue(
+                        $project_id,
+                        $record,
+                        $event_id,
+                        $field,
+                        null
+                    );
 
-                        // ---- SQL EVALUATION (RULE G STYLE) ----
-                        $enum = $this->sqlEnumForContext(
-                            $Proj,
-                            $field,
-                            $sf['raw_sql'],
-                            $record,
-                            $event_id,
-                            1
-                        );
+                    $stored = $stored === null ? '' : (string)$stored;
 
-                        if (!$enum) {
-                            continue;
-                        }
-
-                        $parsed = \parseEnum($enum);
-
-                        // ---- SINGLE VALUE ENFORCEMENT ----
-                        if (count($parsed) !== 1) {
-                            $this->log("Skipping {$field}: SQL returned " . count($parsed) . " values");
-                            continue;
-                        }
-
-                        $expected = (string) array_key_first($parsed);
-
-                        // ---- STORED VALUE ----
-                        $stored = $this->getStoredValue(
-                            $project_id,
-                            $record,
-                            $event_id,
-                            $field,
-                            null
-                        );
-
-                        $stored = ($stored === null) ? '' : (string) $stored;
-
-                        // ---- COMPARE ----
-                        if ($stored !== $expected) {
-
-                            $items[] = [
-                                'record'   => $record,
-                                'event_id' => $event_id,
-                                'instance' => 1,
-                                'field'    => $field,
-                                'current'  => $stored,
-                                'expected' => $expected,
-                                'raw_sql'  => $sf['raw_sql'],
-                                'form'     => $form,
-                                'reason'   => ($stored === '') ? 'empty' : 'mismatch'
-                            ];
-
-                            $this->log(
-                                "DISCOVERED: {$record} {$field} event={$event_id} stored='{$stored}' expected='{$expected}'"
-                            );
-                        }
+                    if ($stored !== $expected) {
+                        $items[] = [
+                            'record'   => $record,
+                            'event_id' => $event_id,
+                            'instance' => null,
+                            'field'    => $field,
+                            'current'  => $stored,
+                            'expected' => $expected,
+                            'raw_sql'  => $sf['raw_sql'],
+                            'form'     => $sf['form'],
+                            'reason'   => $stored === '' ? 'empty' : 'mismatch'
+                        ];
                     }
                 }
             }
@@ -488,7 +456,7 @@ class FixAllSql extends AbstractExternalModule
         return [
             'count'   => count($items),
             'items'   => $items,
-            'records' => array_values(array_unique($allRecords))
+            'records' => array_values(array_unique($recordsSeen))
         ];
     }
 }
