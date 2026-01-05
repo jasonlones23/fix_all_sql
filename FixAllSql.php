@@ -45,136 +45,6 @@ class FixAllSql extends AbstractExternalModule
         ];
     }
 
-    /** --- Fix discovered SQL discrepancies --- */
-    public function fix($project_id)
-    {
-        $this->guard($project_id);
-
-        if ($this->getProjectSetting("simulate_only")) {
-            throw new \Exception("simulate_only is enabled—disable to perform writes.");
-        }
-
-        $scope = $this->scope($project_id);
-        $sqlFields = $this->sqlFields($project_id, $scope);
-        $batchInfo = $this->deriveBatching($project_id, count($sqlFields));
-
-        // Discover first
-        $discovered = $this->discoverList($project_id, $sqlFields, $scope, $batchInfo);
-
-        $selection = $this->getProjectSetting("selection_mode")
-            ?: self::DEFAULT_SELECTION_MODE;
-
-        $maxBatch = (int) (
-            $this->getProjectSetting("batch_size")
-            ?: $batchInfo["batch_size"]
-        );
-
-        $Proj = $this->project();
-
-        $report = [
-            'attempted' => 0,
-            'fixed'     => 0,
-            'unchanged' => 0,
-            'locked'    => 0,
-            'errors'    => 0,
-            'details'   => []
-        ];
-
-        $Locking = new \Locking();
-        $Locking->findLocked($Proj, $discovered["records"]);
-        $Locking->findLockedWholeRecord(PROJECT_ID, $discovered["records"]);
-
-        foreach ($discovered["items"] as $d) {
-            $report['attempted']++;
-
-            $record   = $d['record'];
-            $field    = $d['field'];
-            $event_id = $d['event_id'];
-            $instance = $d['instance'] ?: 1;
-
-            $arm_id = $Proj->eventInfo[$event_id]['arm_id'] ?? null;
-
-            $lockedWhole = isset($Locking->lockedWhole[$record][$arm_id]);
-            $lockedField = isset(
-                $Locking->locked[$record][$event_id][$instance][$field]
-            );
-
-            if ($lockedWhole || $lockedField) {
-                $report['locked']++;
-                $report['details'][] = [
-                    'record' => $record,
-                    'field'  => $field,
-                    'status' => 'locked'
-                ];
-                continue;
-            }
-
-            // Re-evaluate SQL
-            $enum = $this->sqlEnumForContext(
-                $Proj,
-                $field,
-                $d['raw_sql'],
-                $record,
-                $event_id,
-                $instance
-            );
-
-            if (!$enum) {
-                $report['unchanged']++;
-                continue;
-            }
-
-            // Determine expected value
-            $expected = $this->pickValue($enum, $d['current'], $selection);
-
-            if ($expected === null || (string)$expected === (string)$d['current']) {
-                $report['unchanged']++;
-                $report['details'][] = [
-                    'record' => $record,
-                    'field'  => $field,
-                    'status' => 'unchanged'
-                ];
-                continue;
-            }
-
-            // Save value safely
-            $payload = [
-                'record_id'        => $record,
-                $field             => $expected,
-                'redcap_event_name'=> $Proj->eventInfo[$event_id]['event_name']
-            ];
-
-            $result = \REDCap::saveData($project_id, 'json', json_encode([$payload]), 'overwrite');
-
-            if (!empty($result['errors'])) {
-                $report['errors']++;
-                $report['details'][] = [
-                    'record' => $record,
-                    'field'  => $field,
-                    'status' => 'error',
-                    'error'  => implode('; ', $result['errors'])
-                ];
-            } else {
-                $report['fixed']++;
-                $report['details'][] = [
-                    'record'   => $record,
-                    'field'    => $field,
-                    'from'     => $d['current'],   // ✅ now correctly populated
-                    'to'       => $expected,
-                    'status'   => 'fixed'
-                ];
-            }
-
-            if ($report['fixed'] >= $maxBatch) {
-                break;
-            }
-        }
-
-        $this->log("Fix All SQL summary: " . print_r($report, true));
-
-        return $report;
-    }
-
     /** --- Helpers --- */
     private function guard($project_id)
     {
@@ -322,24 +192,22 @@ class FixAllSql extends AbstractExternalModule
         }
     }
 
-    /** --- Discover SQL discrepancies --- */
+    /** --- DISCOVERY --- */
     private function discoverList($project_id, $sqlFields, $scope, $batchInfo)
     {
         $Proj = $this->project();
         $items = [];
         $recordsSeen = [];
 
-        // Get all records for this project
         $records = \Records::getRecordList($project_id);
 
-        foreach ($records as $record) {
+        foreach (array_keys($records) as $record) {
             $recordsSeen[] = $record;
 
-            // Determine events to check for this record
+            // Determine events to check
             $eventsToCheck = [];
-
             if ($Proj->longitudinal) {
-                // Longitudinal: check all events or scoped events
+                // Longitudinal project: use scoped events if provided
                 foreach ($Proj->eventInfo as $event_id => $eventMeta) {
                     if (!empty($scope['events'])) {
                         $uen = $eventMeta['name'];
@@ -348,23 +216,18 @@ class FixAllSql extends AbstractExternalModule
                     $eventsToCheck[] = $event_id;
                 }
             } else {
-                // Non-longitudinal: just use first event
-                $eventsToCheck[] = $Proj->firstEventId();
+                // Non-longitudinal project: only one event
+                $eventsToCheck[] = array_key_first($Proj->eventInfo);
             }
 
             foreach ($eventsToCheck as $event_id) {
+
                 foreach ($sqlFields as $sf) {
                     $field = $sf['field'];
 
-                    // Skip field-event mismatch
+                    // Field-event mismatch (Rule G)
                     if (!empty($Proj->metadata[$field]['event_id']) &&
                         $Proj->metadata[$field]['event_id'] != $event_id) {
-                        continue;
-                    }
-
-                    // Skip repeating instruments
-                    if (!empty($Proj->metadata[$field]['repeat_instrument'])) {
-                        $this->log("Skipping repeating field {$field}");
                         continue;
                     }
 
@@ -375,39 +238,36 @@ class FixAllSql extends AbstractExternalModule
                         $sf['raw_sql'],
                         $record,
                         $event_id,
-                        1 // instance
+                        1
                     );
 
-                    if (!$enum) {
-                        $this->log("SQL ENUM empty for {$field}, record {$record}, event {$event_id}");
-                        continue;
-                    }
+                    if (!$enum) continue;
 
                     $parsed = \parseEnum($enum);
-                    if (count($parsed) !== 1) {
-                        $this->log("Skipping {$field}: SQL returned " . count($parsed) . " results");
-                        continue;
-                    }
+                    if (count($parsed) !== 1) continue;
 
-                    $expected = (string) array_key_first($parsed);
+                    $expected = (string)array_key_first($parsed);
 
-                    // Get stored value using correct event_id/instance
-                    $stored = $this->getStoredValue(
+                    // Get stored value using REDCap::getData
+                    $storedData = \REDCap::getData(
+                        $project_id,
+                        'array',
                         $record,
                         $field,
                         $event_id,
                         1
                     );
 
-                    // Normalize
-                    $stored = ($stored === null) ? '' : (string)$stored;
+                    $stored = $storedData[$record][$event_id][1][$field] ?? null;
 
-                    // 🔍 Debug: log stored vs expected
+                    // Normalize
+                    $stored   = ($stored === null) ? '' : (string)$stored;
+
+                    // 🔍 DEBUG COMPARISON
                     $this->log("COMPARE record={$record} field={$field} event_id={$event_id}");
                     $this->log("  STORED   = " . var_export($stored, true));
                     $this->log("  EXPECTED = " . var_export($expected, true));
 
-                    // Only store discrepancies
                     if ($stored !== $expected) {
                         $items[] = [
                             "record"   => $record,
@@ -430,5 +290,160 @@ class FixAllSql extends AbstractExternalModule
             'items'   => $items,
             'records' => array_values(array_unique($recordsSeen))
         ];
+    }
+
+    /** --- FIX --- */
+    public function fix($project_id)
+    {
+        $this->guard($project_id);
+
+        if ($this->getProjectSetting("simulate_only")) {
+            throw new \Exception("simulate_only is enabled—disable to perform writes.");
+        }
+
+        $scope      = $this->scope($project_id);
+        $sqlFields  = $this->sqlFields($project_id, $scope);
+        $batchInfo  = $this->deriveBatching($project_id, count($sqlFields));
+        $discovered = $this->discoverList($project_id, $sqlFields, $scope, $batchInfo);
+
+        $selection = $this->getProjectSetting("selection_mode")
+            ?: self::DEFAULT_SELECTION_MODE;
+
+        $maxBatch = (int)(
+            $this->getProjectSetting("batch_size")
+            ?: $batchInfo["batch_size"]
+        );
+
+        $Proj = $this->project();
+
+        // ---- REPORT STRUCTURE ----
+        $report = [
+            'attempted' => 0,
+            'fixed'     => 0,
+            'unchanged' => 0,
+            'locked'    => 0,
+            'errors'    => 0,
+            'details'   => []
+        ];
+
+        // ---- LOCKING ----
+        $Locking = new \Locking();
+        $Locking->findLocked($Proj, $discovered["records"]);
+        $Locking->findLockedWholeRecord(PROJECT_ID, $discovered["records"]);
+
+        foreach ($discovered["items"] as $d) {
+
+            $report['attempted']++;
+
+            $record   = $d['record'];
+            $field    = $d['field'];
+            $event_id = $d['event_id'];
+            $instance = $d['instance'] ?: 1;
+
+            $arm_id = $Proj->eventInfo[$event_id]['arm_id'] ?? null;
+
+            $lockedWhole = isset($Locking->lockedWhole[$record][$arm_id]);
+            $lockedField = isset(
+                $Locking->locked[$record][$event_id][$instance][$field]
+            );
+
+            // ---- LOCK CHECK ----
+            if ($lockedWhole || $lockedField) {
+                $report['locked']++;
+                $report['details'][] = [
+                    'record' => $record,
+                    'field'  => $field,
+                    'status' => 'locked'
+                ];
+                continue;
+            }
+
+            // ---- RE-EVALUATE SQL ----
+            $enum = $this->sqlEnumForContext(
+                $Proj,
+                $field,
+                $d['raw_sql'],
+                $record,
+                $event_id,
+                $instance
+            );
+
+            if (!$enum) {
+                $report['unchanged']++;
+                $report['details'][] = [
+                    'record' => $record,
+                    'field'  => $field,
+                    'status' => 'unchanged'
+                ];
+                continue;
+            }
+
+            $parsed   = \parseEnum($enum);
+            $expected = (string) array_key_first($parsed);
+
+            // Get current stored value
+            $storedData = \REDCap::getData(
+                $project_id,
+                'array',
+                $record,
+                $field,
+                $event_id,
+                $instance
+            );
+            $current = $storedData[$record][$event_id][$instance][$field] ?? null;
+            $current = ($current === null) ? '' : (string)$current;
+
+            // ---- NO CHANGE ----
+            if ($expected === $current || ($selection === 'keep_if_valid' && $expected === $current)) {
+                $report['unchanged']++;
+                $report['details'][] = [
+                    'record' => $record,
+                    'field'  => $field,
+                    'status' => 'unchanged'
+                ];
+                continue;
+            }
+
+            // ---- SAVE ----
+            $payload = [
+                'record_id' => $record,
+                $field      => $expected,
+                'redcap_event_name' => $Proj->eventInfo[$event_id]['event_name']
+            ];
+
+            $result = \REDCap::saveData(
+                $project_id,
+                'json',
+                json_encode([$payload]),
+                'overwrite'
+            );
+
+            if (!empty($result['errors'])) {
+                $report['errors']++;
+                $report['details'][] = [
+                    'record' => $record,
+                    'field'  => $field,
+                    'status' => 'error',
+                    'error'  => implode('; ', $result['errors'])
+                ];
+            } else {
+                $report['fixed']++;
+                $report['details'][] = [
+                    'record'   => $record,
+                    'field'    => $field,
+                    'from'     => $current,
+                    'to'       => $expected,
+                    'status'   => 'fixed'
+                ];
+            }
+
+            if ($report['fixed'] >= $maxBatch) {
+                break;
+            }
+        }
+
+        $this->log("Fix All SQL summary: " . print_r($report, true));
+
+        return $report;
     }
 }
