@@ -45,7 +45,7 @@ class FixAllSql extends AbstractExternalModule
         ];
     }
 
-    /** Fix (write) */
+    /** --- Fix discovered SQL discrepancies --- */
     public function fix($project_id)
     {
         $this->guard($project_id);
@@ -54,9 +54,11 @@ class FixAllSql extends AbstractExternalModule
             throw new \Exception("simulate_only is enabled—disable to perform writes.");
         }
 
-        $scope      = $this->scope($project_id);
-        $sqlFields  = $this->sqlFields($project_id, $scope);
-        $batchInfo  = $this->deriveBatching($project_id, count($sqlFields));
+        $scope = $this->scope($project_id);
+        $sqlFields = $this->sqlFields($project_id, $scope);
+        $batchInfo = $this->deriveBatching($project_id, count($sqlFields));
+
+        // Discover first
         $discovered = $this->discoverList($project_id, $sqlFields, $scope, $batchInfo);
 
         $selection = $this->getProjectSetting("selection_mode")
@@ -83,7 +85,6 @@ class FixAllSql extends AbstractExternalModule
         $Locking->findLockedWholeRecord(PROJECT_ID, $discovered["records"]);
 
         foreach ($discovered["items"] as $d) {
-
             $report['attempted']++;
 
             $record   = $d['record'];
@@ -123,11 +124,10 @@ class FixAllSql extends AbstractExternalModule
                 continue;
             }
 
-            $current  = $this->getStoredValue($project_id, $record, $event_id, $field, $instance);
-            $current  = ($current === null) ? '' : (string)$current;
-            $expected = $this->pickValue($enum, $current, $selection);
+            // Determine expected value
+            $expected = $this->pickValue($enum, $d['current'], $selection);
 
-            if ($expected === null || $expected === $current) {
+            if ($expected === null || (string)$expected === (string)$d['current']) {
                 $report['unchanged']++;
                 $report['details'][] = [
                     'record' => $record,
@@ -137,20 +137,14 @@ class FixAllSql extends AbstractExternalModule
                 continue;
             }
 
-            $event_name = $Proj->eventInfo[$event_id]['event_name'];
-
+            // Save value safely
             $payload = [
-                'record_id' => $record,
-                $field      => $expected,
-                'redcap_event_name' => $event_name
+                'record_id'        => $record,
+                $field             => $expected,
+                'redcap_event_name'=> $Proj->eventInfo[$event_id]['event_name']
             ];
 
-            $result = \REDCap::saveData(
-                $project_id,
-                'json',
-                json_encode([$payload]),
-                'overwrite'
-            );
+            $result = \REDCap::saveData($project_id, 'json', json_encode([$payload]), 'overwrite');
 
             if (!empty($result['errors'])) {
                 $report['errors']++;
@@ -163,15 +157,17 @@ class FixAllSql extends AbstractExternalModule
             } else {
                 $report['fixed']++;
                 $report['details'][] = [
-                    'record' => $record,
-                    'field'  => $field,
-                    'from'   => $current,
-                    'to'     => $expected,
-                    'status' => 'fixed'
+                    'record'   => $record,
+                    'field'    => $field,
+                    'from'     => $d['current'],   // ✅ now correctly populated
+                    'to'       => $expected,
+                    'status'   => 'fixed'
                 ];
             }
 
-            if ($report['fixed'] >= $maxBatch) break;
+            if ($report['fixed'] >= $maxBatch) {
+                break;
+            }
         }
 
         $this->log("Fix All SQL summary: " . print_r($report, true));
@@ -225,7 +221,6 @@ class FixAllSql extends AbstractExternalModule
                 'raw_sql' => $raw
             ];
         }
-
         return $fields;
     }
 
@@ -289,7 +284,7 @@ class FixAllSql extends AbstractExternalModule
 
         return db_result($q, 0, 'value');
     }
-    
+
     private function sqlEnumForContext($Proj, $field, $rawSql, $record, $event_id, $instance)
     {
         if (\Piping::containsSpecialTags($rawSql)) {
@@ -327,42 +322,49 @@ class FixAllSql extends AbstractExternalModule
         }
     }
 
-    /** Core discovery for Fix All SQL */
+    /** --- Discover SQL discrepancies --- */
     private function discoverList($project_id, $sqlFields, $scope, $batchInfo)
     {
         $Proj = $this->project();
         $items = [];
         $recordsSeen = [];
 
+        // Get all records for this project
         $records = \Records::getRecordList($project_id);
-
-        // Determine if project is longitudinal
-        $isLongitudinal = $Proj->longitudinal;
-
-        // For non-longitudinal projects, just get the first (and only) event_id
-        $defaultEventId = $isLongitudinal ? null : array_key_first($Proj->eventInfo);
 
         foreach ($records as $record) {
             $recordsSeen[] = $record;
 
-            // Loop over events only if longitudinal
-            $eventIds = $isLongitudinal ? array_keys($Proj->eventInfo) : [$defaultEventId];
+            // Determine events to check for this record
+            $eventsToCheck = [];
 
-            foreach ($eventIds as $event_id) {
-
-                // Respect event scope if provided
-                if (!empty($scope['events']) && $isLongitudinal) {
-                    $uen = $Proj->eventInfo[$event_id]['name'];
-                    if (!in_array($uen, $scope['events'])) continue;
+            if ($Proj->longitudinal) {
+                // Longitudinal: check all events or scoped events
+                foreach ($Proj->eventInfo as $event_id => $eventMeta) {
+                    if (!empty($scope['events'])) {
+                        $uen = $eventMeta['name'];
+                        if (!in_array($uen, $scope['events'])) continue;
+                    }
+                    $eventsToCheck[] = $event_id;
                 }
+            } else {
+                // Non-longitudinal: just use first event
+                $eventsToCheck[] = $Proj->firstEventId();
+            }
 
+            foreach ($eventsToCheck as $event_id) {
                 foreach ($sqlFields as $sf) {
                     $field = $sf['field'];
 
-                    // Field-event mismatch
+                    // Skip field-event mismatch
                     if (!empty($Proj->metadata[$field]['event_id']) &&
-                        $isLongitudinal &&
                         $Proj->metadata[$field]['event_id'] != $event_id) {
+                        continue;
+                    }
+
+                    // Skip repeating instruments
+                    if (!empty($Proj->metadata[$field]['repeat_instrument'])) {
+                        $this->log("Skipping repeating field {$field}");
                         continue;
                     }
 
@@ -373,17 +375,23 @@ class FixAllSql extends AbstractExternalModule
                         $sf['raw_sql'],
                         $record,
                         $event_id,
-                        1
+                        1 // instance
                     );
 
-                    if (!$enum) continue;
+                    if (!$enum) {
+                        $this->log("SQL ENUM empty for {$field}, record {$record}, event {$event_id}");
+                        continue;
+                    }
 
-                    $parsed = parseEnum($enum);
-                    if (count($parsed) !== 1) continue;
+                    $parsed = \parseEnum($enum);
+                    if (count($parsed) !== 1) {
+                        $this->log("Skipping {$field}: SQL returned " . count($parsed) . " results");
+                        continue;
+                    }
 
-                    $expected = (string)array_key_first($parsed);
+                    $expected = (string) array_key_first($parsed);
 
-                    // Get stored value
+                    // Get stored value using correct event_id/instance
                     $stored = $this->getStoredValue(
                         $record,
                         $field,
@@ -392,14 +400,14 @@ class FixAllSql extends AbstractExternalModule
                     );
 
                     // Normalize
-                    $stored   = ($stored === null) ? '' : (string)$stored;
-                    $expected = (string)$expected;
+                    $stored = ($stored === null) ? '' : (string)$stored;
 
-                    // 🔍 Debug
+                    // 🔍 Debug: log stored vs expected
                     $this->log("COMPARE record={$record} field={$field} event_id={$event_id}");
                     $this->log("  STORED   = " . var_export($stored, true));
                     $this->log("  EXPECTED = " . var_export($expected, true));
 
+                    // Only store discrepancies
                     if ($stored !== $expected) {
                         $items[] = [
                             "record"   => $record,
