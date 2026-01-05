@@ -425,7 +425,7 @@ class FixAllSql extends AbstractExternalModule
 
                     $expected = (string)array_key_first($parsed);
 
-                    // Get stored value (THIS WAS THE BUG)
+                    // Get stored value
                     $stored = $this->getStoredValue(
                         $project_id,
                         $record,
@@ -434,19 +434,26 @@ class FixAllSql extends AbstractExternalModule
                         null
                     );
 
-                    $stored = $stored === null ? '' : (string)$stored;
+                    // Normalize
+                    $stored   = ($stored === null) ? '' : (string)$stored;
+                    $expected = (string)$expected;
+
+                    // 🔍 DEBUG COMPARISON (ADD THESE)
+                    $this->log("COMPARE record={$record} field={$field} event_id={$event_id}");
+                    $this->log("  STORED   = " . var_export($stored, true));
+                    $this->log("  EXPECTED = " . var_export($expected, true));
 
                     if ($stored !== $expected) {
                         $items[] = [
-                            'record'   => $record,
-                            'event_id' => $event_id,
-                            'instance' => null,
-                            'field'    => $field,
-                            'current'  => $stored,
-                            'expected' => $expected,
-                            'raw_sql'  => $sf['raw_sql'],
-                            'form'     => $sf['form'],
-                            'reason'   => $stored === '' ? 'empty' : 'mismatch'
+                            "record"   => $record,
+                            "event_id" => $event_id,
+                            "instance" => 1,
+                            "field"    => $field,
+                            "current"  => $stored,
+                            "expected" => $expected,
+                            "raw_sql"  => $sf["raw_sql"],
+                            "form"     => $sf["form"],
+                            "reason"   => $stored === '' ? 'empty' : 'mismatch'
                         ];
                     }
                 }
