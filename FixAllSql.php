@@ -350,8 +350,8 @@ class FixAllSql extends AbstractExternalModule
         return \getSqlFieldEnum($rawSql);
     }
 
-        /*** Decide which value to write based on selection mode
-        * Mirrors Rule H behavior, simplified for single-value SQL */
+    /*** Decide which value to write based on selection mode
+    * Mirrors Rule H behavior, simplified for single-value SQL */
     private function pickValue($enum, $current, $mode)
     {
         if (!$enum) {
@@ -400,6 +400,7 @@ class FixAllSql extends AbstractExternalModule
                 }
 
                 foreach ($sqlFields as $sf) {
+                    $this->log("ENTER SQL FIELD LOOP record={$record} field={$sf['field']} event_id={$event_id}");
                     $field = $sf['field'];
 
                     // Field-event mismatch
