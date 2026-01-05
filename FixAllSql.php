@@ -5,10 +5,6 @@ use ExternalModules\AbstractExternalModule;
 
 class FixAllSql extends AbstractExternalModule
 {
-    /**
-     * Fix All SQL: discovers and repairs SQL field values in bulk,
-     * mirroring Rule H's "Fix All Calcs" workflow while leveraging Rule G logic for SQL enum evaluation.
-     */
     const DEFAULT_SELECTION_MODE = "keep_if_valid";
 
     /** Dry-run (discover) */
@@ -31,12 +27,11 @@ class FixAllSql extends AbstractExternalModule
         $batchInfo = $this->deriveBatching($project_id, count($sqlFields));
         $this->log("Batching info: " . print_r($batchInfo, true));
 
-        // Discover discrepancies
         $result = $this->discoverList($project_id, $sqlFields, $scope, $batchInfo);
 
         $this->log("Discrepancies found: " . count($result["items"]));
         if (!empty($result["items"])) {
-            foreach (array_slice($result["items"], 0, 10) as $d) { // first 10 sample
+            foreach (array_slice($result["items"], 0, 10) as $d) {
                 $this->log("Discrepancy sample: " . print_r($d, true));
             }
         }
@@ -44,13 +39,13 @@ class FixAllSql extends AbstractExternalModule
         $this->log("=== Fix All SQL: Discover End ===");
 
         return [
-            "count" => $result["count"],
-            "sample" => array_slice($result["items"], 0, 25),
+            "count"   => $result["count"],
+            "sample"  => array_slice($result["items"], 0, 25),
             "records" => $result["records"],
         ];
     }
 
-/** Fix (write) */
+    /** Fix (write) */
     public function fix($project_id)
     {
         $this->guard($project_id);
@@ -59,9 +54,9 @@ class FixAllSql extends AbstractExternalModule
             throw new \Exception("simulate_only is enabled—disable to perform writes.");
         }
 
-        $scope     = $this->scope($project_id);
-        $sqlFields = $this->sqlFields($project_id, $scope);
-        $batchInfo = $this->deriveBatching($project_id, count($sqlFields));
+        $scope      = $this->scope($project_id);
+        $sqlFields  = $this->sqlFields($project_id, $scope);
+        $batchInfo  = $this->deriveBatching($project_id, count($sqlFields));
         $discovered = $this->discoverList($project_id, $sqlFields, $scope, $batchInfo);
 
         $selection = $this->getProjectSetting("selection_mode")
@@ -74,7 +69,6 @@ class FixAllSql extends AbstractExternalModule
 
         $Proj = $this->project();
 
-        // ---- REPORT STRUCTURE ----
         $report = [
             'attempted' => 0,
             'fixed'     => 0,
@@ -84,7 +78,6 @@ class FixAllSql extends AbstractExternalModule
             'details'   => []
         ];
 
-        // ---- LOCKING ----
         $Locking = new \Locking();
         $Locking->findLocked($Proj, $discovered["records"]);
         $Locking->findLockedWholeRecord(PROJECT_ID, $discovered["records"]);
@@ -105,7 +98,6 @@ class FixAllSql extends AbstractExternalModule
                 $Locking->locked[$record][$event_id][$instance][$field]
             );
 
-            // ---- LOCK CHECK ----
             if ($lockedWhole || $lockedField) {
                 $report['locked']++;
                 $report['details'][] = [
@@ -116,7 +108,7 @@ class FixAllSql extends AbstractExternalModule
                 continue;
             }
 
-            // ---- RE-EVALUATE SQL ----
+            // Re-evaluate SQL
             $enum = $this->sqlEnumForContext(
                 $Proj,
                 $field,
@@ -131,10 +123,11 @@ class FixAllSql extends AbstractExternalModule
                 continue;
             }
 
-            $expected = $this->pickValue($enum, $d['current'], $selection);
+            $current  = $this->getStoredValue($project_id, $record, $event_id, $field, $instance);
+            $current  = ($current === null) ? '' : (string)$current;
+            $expected = $this->pickValue($enum, $current, $selection);
 
-            // ---- NO CHANGE ----
-            if ($expected === null || (string)$expected === (string)$d['current']) {
+            if ($expected === null || $expected === $current) {
                 $report['unchanged']++;
                 $report['details'][] = [
                     'record' => $record,
@@ -144,10 +137,8 @@ class FixAllSql extends AbstractExternalModule
                 continue;
             }
 
-            // ---- EVENT NAME (SAFE) ----
             $event_name = $Proj->eventInfo[$event_id]['event_name'];
 
-            // ---- SAVE ----
             $payload = [
                 'record_id' => $record,
                 $field      => $expected,
@@ -172,17 +163,15 @@ class FixAllSql extends AbstractExternalModule
             } else {
                 $report['fixed']++;
                 $report['details'][] = [
-                    'record'   => $record,
-                    'field'    => $field,
-                    'from'     => $d['current'],
-                    'to'       => $expected,
-                    'status'   => 'fixed'
+                    'record' => $record,
+                    'field'  => $field,
+                    'from'   => $current,
+                    'to'     => $expected,
+                    'status' => 'fixed'
                 ];
             }
 
-            if ($report['fixed'] >= $maxBatch) {
-                break;
-            }
+            if ($report['fixed'] >= $maxBatch) break;
         }
 
         $this->log("Fix All SQL summary: " . print_r($report, true));
@@ -191,7 +180,6 @@ class FixAllSql extends AbstractExternalModule
     }
 
     /** --- Helpers --- */
-
     private function guard($project_id)
     {
         $rights = \REDCap::getUserRights(USERID);
@@ -202,32 +190,20 @@ class FixAllSql extends AbstractExternalModule
             throw new \Exception("Module disabled by system setting.");
         }
     }
+
     private function scope($project_id)
     {
-        $events = array_filter(
-            array_map(
-                "trim",
-                explode(",", (string) $this->getProjectSetting("scope_events"))
-            )
-        );
-        $instruments = array_filter(
-            array_map(
-                "trim",
-                explode(
-                    ",",
-                    (string) $this->getProjectSetting("scope_instruments")
-                )
-            )
-        );
+        $events = array_filter(array_map("trim", explode(",", (string) $this->getProjectSetting("scope_events"))));
+        $instruments = array_filter(array_map("trim", explode(",", (string) $this->getProjectSetting("scope_instruments"))));
         return ["events" => $events, "instruments" => $instruments];
     }
+
     private function project()
     {
         global $Proj;
         return $Proj;
     }
 
-    /** Enumerate SQL fields safely using metadata array */
     private function sqlFields($project_id, $scope)
     {
         $Proj = $this->project();
@@ -235,15 +211,12 @@ class FixAllSql extends AbstractExternalModule
 
         foreach ($Proj->metadata as $field => $meta) {
 
-            // Respect instrument scope ONLY if provided
             if (!empty($scope['instruments']) && !in_array($meta['form_name'], $scope['instruments'])) {
                 continue;
             }
 
             $raw = trim((string)($meta['element_enum'] ?? ''));
             if ($raw === '') continue;
-
-            // Detect SQL reliably
             if (stripos($raw, 'select') !== 0) continue;
 
             $fields[] = [
@@ -256,82 +229,57 @@ class FixAllSql extends AbstractExternalModule
         return $fields;
     }
 
-    /** Batching strategy (mirrors Rule H for calc fields) */
     private function deriveBatching($project_id, $numSqlFields)
     {
-        if ($numSqlFields > 300) {
-            $batchSize = 5;
-        } elseif ($numSqlFields > 30) {
-            $batchSize = 20;
-        } else {
-            $batchSize = 100;
-        }
+        if ($numSqlFields > 300) $batchSize = 5;
+        elseif ($numSqlFields > 30) $batchSize = 20;
+        else $batchSize = 100;
 
         $recordCount = \Records::getRecordCount(PROJECT_ID);
         $maxThreshold = (int) $this->getSystemSetting("max_records_threshold");
         if ($maxThreshold && $recordCount > $maxThreshold) {
-            throw new \Exception(
-                "Safety cut-off: {$recordCount} > {$maxThreshold}"
-            );
+            throw new \Exception("Safety cut-off: {$recordCount} > {$maxThreshold}");
         }
+
         if ($recordCount > $batchSize) {
             $records = \Records::getRecordList(PROJECT_ID, null, true);
             $recordBatches = array_chunk($records, $batchSize);
         } else {
-            $recordBatches = [ [] ]; // ALL records
+            $recordBatches = [ [] ];
         }
+
         return ["batch_size" => $batchSize, "record_batches" => $recordBatches];
     }
 
-    private function getStoredValue($project_id, $record, $event_id, $field, $instance = null)
+    private function getStoredValue($project_id, $record, $event_id, $field, $instance)
     {
-        $Proj = $this->project();
-
-        $isRepeating = !empty($Proj->repeatingFormsEvents);
-
-        if (!$isRepeating) {
-            $sql = "
-                SELECT value
-                FROM redcap_data
-                WHERE project_id = ?
-                AND record = ?
-                AND event_id = ?
-                AND field_name = ?
-                AND instance IS NULL
-                LIMIT 1
-            ";
-            return db_result(db_query($sql, [
-                $project_id,
-                $record,
-                $event_id,
-                $field
-            ]), 0);
-        }
-
-        // Repeating project
-        $instance = $instance ?: 1;
+        global $Proj;
+        $instance = (int)($instance ?: 1);
+        $event_id = (int)$event_id;
 
         $sql = "
             SELECT value
             FROM redcap_data
             WHERE project_id = ?
             AND record = ?
-            AND event_id = ?
             AND field_name = ?
+            AND event_id = ?
             AND instance = ?
             LIMIT 1
         ";
 
-        return db_result(db_query($sql, [
-            $project_id,
+        $q = db_query($sql, [
+            $Proj->project_id,
             $record,
-            $event_id,
             $field,
+            $event_id,
             $instance
-        ]), 0);
+        ]);
+
+        if (!$q || db_num_rows($q) === 0) return null;
+        return db_result($q, 0, 'value');
     }
 
-    /*** Evaluate SQL field in context (Rule G-style)*/
     private function sqlEnumForContext($Proj, $field, $rawSql, $record, $event_id, $instance)
     {
         if (\Piping::containsSpecialTags($rawSql)) {
@@ -350,36 +298,25 @@ class FixAllSql extends AbstractExternalModule
         return \getSqlFieldEnum($rawSql);
     }
 
-    /*** Decide which value to write based on selection mode
-    * Mirrors Rule H behavior, simplified for single-value SQL */
     private function pickValue($enum, $current, $mode)
     {
-        if (!$enum) {
-            return null;
-        }
+        if (!$enum) return null;
 
-        $parsed = \parseEnum($enum);
-
-        // Enforce SINGLE result
-        if (count($parsed) !== 1) {
-            return null;
-        }
+        $parsed = parseEnum($enum);
+        if (count($parsed) !== 1) return null;
 
         $expected = (string) array_key_first($parsed);
         $current  = (string) $current;
 
         switch ($mode) {
-
             case 'always_replace':
                 return $expected;
-
             case 'keep_if_valid':
             default:
                 return ($current === $expected) ? null : $expected;
         }
     }
 
-    /** Core discovery */
     private function discoverList($project_id, $sqlFields, $scope, $batchInfo)
     {
         $Proj = $this->project();
@@ -393,30 +330,27 @@ class FixAllSql extends AbstractExternalModule
 
             foreach ($Proj->eventInfo as $event_id => $eventMeta) {
 
-                // Respect event scope ONLY if provided
                 if (!empty($scope['events'])) {
                     $uen = $eventMeta['name'];
                     if (!in_array($uen, $scope['events'])) continue;
                 }
 
                 foreach ($sqlFields as $sf) {
-                    $this->log("ENTER SQL FIELD LOOP record={$record} field={$sf['field']} event_id={$event_id}");
                     $field = $sf['field'];
 
-                    // Field-event mismatch
                     if (!empty($Proj->metadata[$field]['event_id']) &&
                         $Proj->metadata[$field]['event_id'] != $event_id) {
                         continue;
                     }
 
-                    // Evaluate SQL
+                    $instance = 1; // default
                     $enum = $this->sqlEnumForContext(
                         $Proj,
                         $field,
                         $sf['raw_sql'],
                         $record,
                         $event_id,
-                        null
+                        $instance
                     );
 
                     if (!$enum) continue;
@@ -426,20 +360,18 @@ class FixAllSql extends AbstractExternalModule
 
                     $expected = (string)array_key_first($parsed);
 
-                    // Get stored value
+                    // Get stored value properly
                     $stored = $this->getStoredValue(
                         $project_id,
                         $record,
                         $event_id,
                         $field,
-                        null
+                        $instance
                     );
 
-                    // Normalize
                     $stored   = ($stored === null) ? '' : (string)$stored;
                     $expected = (string)$expected;
 
-                    // 🔍 DEBUG COMPARISON (ADD THESE)
                     $this->log("COMPARE record={$record} field={$field} event_id={$event_id}");
                     $this->log("  STORED   = " . var_export($stored, true));
                     $this->log("  EXPECTED = " . var_export($expected, true));
@@ -448,7 +380,7 @@ class FixAllSql extends AbstractExternalModule
                         $items[] = [
                             "record"   => $record,
                             "event_id" => $event_id,
-                            "instance" => 1,
+                            "instance" => $instance,
                             "field"    => $field,
                             "current"  => $stored,
                             "expected" => $expected,
