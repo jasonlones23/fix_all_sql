@@ -388,7 +388,7 @@ class FixAllSql extends AbstractExternalModule
 
         $records = \Records::getRecordList($project_id);
 
-        foreach ($records as $record) {
+        foreach (array_keys($records) as $record) {
             $recordsSeen[] = $record;
 
             foreach ($Proj->eventInfo as $event_id => $eventMeta) {
