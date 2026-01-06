@@ -40,9 +40,87 @@ if ($error) {
     </button>
 </form>
 
-<?php
-if (!$result) {
-    return;
+// -------------------------
+// Render Discover Results
+// -------------------------
+if ($action === 'discover' && !empty($result)) {
+
+    echo "<h2>Discover Results</h2>";
+
+    if (isset($result['count'])) {
+        echo "<p><strong>Total discrepancies found:</strong> {$result['count']}</p>";
+    }
+
+    if (!empty($result['sample'])) {
+
+        echo "<table class='dataTable' style='width:100%'>
+                <thead>
+                    <tr>
+                        <th>Record</th>
+                        <th>Field</th>
+                        <th>Current</th>
+                        <th>Expected</th>
+                        <th>Reason</th>
+                    </tr>
+                </thead>
+                <tbody>";
+
+        foreach ($result['sample'] as $row) {
+            echo "<tr>
+                    <td>" . htmlspecialchars($row['record'] ?? '') . "</td>
+                    <td>" . htmlspecialchars($row['field'] ?? '') . "</td>
+                    <td>" . htmlspecialchars($row['current'] ?? '') . "</td>
+                    <td>" . htmlspecialchars($row['expected'] ?? '') . "</td>
+                    <td>" . htmlspecialchars($row['reason'] ?? '') . "</td>
+                  </tr>";
+        }
+
+        echo "</tbody></table>";
+
+    } else {
+        echo "<p>No sample rows available.</p>";
+    }
+}
+
+// -------------------------
+// Render Fix Results
+// -------------------------
+if ($action === 'fix' && !empty($result)) {
+
+    echo "<h2>Fix Results</h2>";
+
+    echo "<ul>
+            <li><strong>Attempted:</strong> {$result['attempted']}</li>
+            <li><strong>Fixed:</strong> {$result['fixed']}</li>
+            <li><strong>Errors:</strong> {$result['errors']}</li>
+          </ul>";
+
+    if (!empty($result['details'])) {
+
+        echo "<table class='dataTable' style='width:100%'>
+                <thead>
+                    <tr>
+                        <th>Record</th>
+                        <th>Field</th>
+                        <th>From</th>
+                        <th>To</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>";
+
+        foreach ($result['details'] as $row) {
+            echo "<tr>
+                    <td>{$row['record']}</td>
+                    <td>{$row['field']}</td>
+                    <td>" . htmlspecialchars($row['from'] ?? '') . "</td>
+                    <td>" . htmlspecialchars($row['to'] ?? '') . "</td>
+                    <td>{$row['status']}</td>
+                  </tr>";
+        }
+
+        echo "</tbody></table>";
+    }
 }
 
 /**
