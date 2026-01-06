@@ -27,7 +27,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
  * Page Header
  * ----------------------------- */
 echo "<h3><strong>Fix All SQL</strong></h3>";
-echo "<h2>Project-wide discovery and fix for SQL fields. <strong>Use with caution.</strong></h2>";
+echo "<h1>Project-wide discovery and fix for SQL fields. <strong>Use with caution.</strong></h1>";
 
 if ($error) {
     echo "<div style='color:#a00;font-weight:bold;margin-bottom:10px;'>
@@ -51,7 +51,7 @@ echo "<br>
 if ($action === 'discover' && !empty($result)) {
 
     echo "<h2><strong>Discover Results</strong></h2>";
-    echo "<h2><strong>Total discrepancies found:</strong> {$result['count']}</h2>";
+    echo "<h1><strong>Total discrepancies found:</strong> {$result['count']}</h1>";
 
     if (!empty($result['sample'])) {
 
@@ -80,7 +80,7 @@ if ($action === 'discover' && !empty($result)) {
         echo "</tbody></table>";
 
     } else {
-        echo "<h2>No discrepancies found.</h2>";
+        echo "<h1>No discrepancies found.</h1>";
     }
 }
 
@@ -92,11 +92,11 @@ if ($action === 'fix' && !empty($result)) {
     echo "<h2>Fix Results</h2>";
 
     echo "<ul class='list-group'>
-            <li class='list-group-item d-flex justify-content-around'><strong>Attempted:</strong> <span class='badge bg-secondary rounded-pill'>{$result['attempted']}</span></li>
-            <li class='list-group-item d-flex justify-content-around'><strong>Fixed:</strong> <span class='badge bg-secondary rounded-pill'>{$result['fixed']}</span></li>
-            <li class='list-group-item d-flex justify-content-around'><strong>Unchanged:</strong> <span class='badge bg-secondary rounded-pill'>{$result['unchanged']}</span></li>
-            <li class='list-group-item d-flex justify-content-around'><strong>Locked:</strong> <span class='badge bg-secondary rounded-pill'>{$result['locked']}</span></li>
-            <li class='list-group-item d-flex justify-content-around'><strong>Errors:</strong> <span class='badge bg-secondary rounded-pill'>{$result['errors']}</span></li>
+            <li class='list-group-item'><strong>Attempted:</strong> <span class='badge bg-secondary rounded-pill'>{$result['attempted']}</span></li>
+            <li class='list-group-item'><strong>Fixed:</strong> <span class='badge bg-secondary rounded-pill'>{$result['fixed']}</span></li>
+            <li class='list-group-item'><strong>Unchanged:</strong> <span class='badge bg-secondary rounded-pill'>{$result['unchanged']}</span></li>
+            <li class='list-group-item'><strong>Locked:</strong> <span class='badge bg-secondary rounded-pill'>{$result['locked']}</span></li>
+            <li class='list-group-item'><strong>Errors:</strong> <span class='badge bg-secondary rounded-pill'>{$result['errors']}</span></li>
           </ul>";
 
     if (!empty($result['details'])) {
