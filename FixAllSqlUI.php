@@ -26,8 +26,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 /* -----------------------------
  * Page Header
  * ----------------------------- */
-echo "<div class='chklisthdr'>Fix All SQL</div>";
-echo "<p>Project-wide discovery and fix for SQL fields. Use with caution.</p>";
+echo "<div class='container-fluid'>Fix All SQL</div>";
+echo "<div class='card mb-3'>
+        <div class='card-body'>Project-wide discovery and fix for SQL fields. Use with caution.</div></div>";
 
 if ($error) {
     echo "<div style='color:#a00;font-weight:bold;margin-bottom:10px;'>
@@ -39,8 +40,8 @@ if ($error) {
  * Action Buttons
  * ----------------------------- */
 echo "<form method='post' style='margin-bottom:20px;'>
-        <button type='submit' name='action' value='discover'>Discover SQL Issues</button>
-        <button type='submit' name='action' value='fix'>Fix SQL Issues</button>
+        <button type='submit' name='action' value='discover' class='btn btn-outline-primary me-2'>Discover SQL Issues</button>
+        <button type='submit' name='action' value='fix' class='btn btn-outline-danger'>Fix SQL Issues</button>
       </form>";
 
 /* =============================
