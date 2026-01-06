@@ -27,7 +27,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
  * Page Header
  * ----------------------------- */
 echo "<h3><strong>Fix All SQL</strong></h3>";
-echo "<h3>Project-wide discovery and fix for SQL fields. <strong>Use with caution.</strong></h3>";
+echo "<h2>Project-wide discovery and fix for SQL fields. <strong>Use with caution.</strong></h2>";
 
 if ($error) {
     echo "<div style='color:#a00;font-weight:bold;margin-bottom:10px;'>
@@ -39,12 +39,10 @@ if ($error) {
  * Action Buttons
  * ----------------------------- */
 echo "<br>
-       <div class='card'>
         <form method='post' style='margin-bottom:20px;'>
             <button type='submit' name='action' value='discover' class='btn btn-secondary btn-lg'>Discover SQL Issues</button>
             <button type='submit' name='action' value='fix' class='btn btn-danger btn-lg'>Fix SQL Issues</button>
         </form>
-       <div>
       <br>";
 
 /* =============================
@@ -82,7 +80,7 @@ if ($action === 'discover' && !empty($result)) {
         echo "</tbody></table>";
 
     } else {
-        echo "<h3>No discrepancies found.</h3>";
+        echo "<h2>No discrepancies found.</h2>";
     }
 }
 
