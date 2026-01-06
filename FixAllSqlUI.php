@@ -26,9 +26,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 /* -----------------------------
  * Page Header
  * ----------------------------- */
-echo "<div class='container-fluid'>Fix All SQL</div>";
-echo "<div class='card mb-3'>
-        <div class='card-body'>Project-wide discovery and fix for SQL fields. Use with caution.</div></div>";
+echo "<div class='card' style='width: 18rem;'>Fix All SQL</div>";
+echo "<div class='card-body'>
+        <div class='card-title'>Project-wide discovery and fix for SQL fields. <strong>Use with caution.</strong></div></div>";
 
 if ($error) {
     echo "<div style='color:#a00;font-weight:bold;margin-bottom:10px;'>
@@ -49,12 +49,14 @@ echo "<form method='post' style='margin-bottom:20px;'>
  * ============================= */
 if ($action === 'discover' && !empty($result)) {
 
-    echo "<h2>Discover Results</h2>";
-    echo "<p><strong>Total discrepancies found:</strong> {$result['count']}</p>";
+    echo "<div class='card border-secondary mb-3'>
+            <div class='card-header bg-light'><strong>Discover Results</strong></div></div>";
+    echo "<div class='card-body'>
+             <div class='card-title'><strong>Total discrepancies found:</strong> {$result['count']}</div></div>";
 
     if (!empty($result['sample'])) {
 
-        echo "<table class='dataTable' style='width:100%;'>
+        echo "<table class='dataTable table-striped' style='width:100%;'>
                 <thead>
                     <tr>
                         <th>Record</th>
@@ -88,27 +90,28 @@ if ($action === 'discover' && !empty($result)) {
  * ============================= */
 if ($action === 'fix' && !empty($result)) {
 
-    echo "<h2>Fix Results</h2>";
+    echo "<div class='card' style='width: 18rem;'>
+            <div class='card-header'><strong>Fix Results</strong></div></div>";
 
-    echo "<ul>
-            <li><strong>Attempted:</strong> {$result['attempted']}</li>
-            <li><strong>Fixed:</strong> {$result['fixed']}</li>
-            <li><strong>Unchanged:</strong> {$result['unchanged']}</li>
-            <li><strong>Locked:</strong> {$result['locked']}</li>
-            <li><strong>Errors:</strong> {$result['errors']}</li>
+    echo "<ul class='list-group list-group-flush'>
+            <li class='list-group-item'><strong>Attempted:</strong> {$result['attempted']}</li>
+            <li class='list-group-item'><strong>Fixed:</strong> {$result['fixed']}</li>
+            <li class='list-group-item'><strong>Unchanged:</strong> {$result['unchanged']}</li>
+            <li class='list-group-item'><strong>Locked:</strong> {$result['locked']}</li>
+            <li class='list-group-item'><strong>Errors:</strong> {$result['errors']}</li>
           </ul>";
 
     if (!empty($result['details'])) {
 
-        echo "<table class='dataTable' style='width:100%;'>
+        echo "<table class='dataTable table-striped' style='width:100%;'>
                 <thead>
                     <tr>
-                        <th>Record</th>
-                        <th>Field</th>
-                        <th>From</th>
-                        <th>To</th>
-                        <th>Status</th>
-                        <th>Reason / Error</th>
+                        <th scope='col'>Record</th>
+                        <th scope='col'>Field</th>
+                        <th scope='col'>From</th>
+                        <th scope='col'>To</th>
+                        <th scope='col'>Status</th>
+                        <th scope='col'>Reason / Error</th>
                     </tr>
                 </thead>
                 <tbody>";
@@ -124,7 +127,7 @@ if ($action === 'fix' && !empty($result)) {
                 $style = "style='color:#a00;font-weight:bold;'";
             }
 
-            echo "<tr>
+            echo "<tr scope='row'>
                     <td>" . htmlspecialchars($row['record'] ?? '') . "</td>
                     <td>" . htmlspecialchars($row['field'] ?? '') . "</td>
                     <td>" . htmlspecialchars($row['from'] ?? $row['current'] ?? '') . "</td>
