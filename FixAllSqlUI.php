@@ -4,55 +4,114 @@ namespace OSU\FixAllSql;
 use ExternalModules\ExternalModules;
 use REDCap;
 
-// Get module instance (prefix must match your folder name)
 $module = ExternalModules::getModuleInstance('fix_all_sql');
 
-// Simple helper to safely print arrays
-function prettyPrint($arr) {
-    echo '<pre style="background:#f5f5f5;padding:10px;border:1px solid #ccc;">';
-    print_r($arr);
-    echo '</pre>';
-}
-
-// Handle form submission
 $action = $_POST['action'] ?? '';
 $result = null;
-$error = null;
+$error  = null;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     try {
-        switch ($action) {
-            case 'discover':
-                $result = $module->discover(PROJECT_ID);
-                break;
-            case 'fix':
-                $result = $module->fix(PROJECT_ID);
-                break;
-            default:
-                $error = "Unknown action.";
+        if ($action === 'discover') {
+            $result = $module->discover(PROJECT_ID);
+        } elseif ($action === 'fix') {
+            $result = $module->fix(PROJECT_ID);
+        } else {
+            $error = 'Unknown action.';
         }
-    } catch (\Exception $e) {
+    } catch (\Throwable $e) {
         $error = $e->getMessage();
     }
 }
 
-// Page header
 echo "<h1>Fix All SQL</h1>";
-echo "<p>Project-wide discovery and repair for SQL fields. Use with caution!</p>";
+echo "<p>Project-wide discovery and repair for SQL fields. Use with caution.</p>";
 
-// Show any errors
 if ($error) {
-    echo "<div style='color:red;font-weight:bold;'>Error: {$error}</div>";
+    echo "<div style='color:#a00;font-weight:bold;margin-bottom:10px;'>Error: {$error}</div>";
+}
+?>
+
+<form method="post" style="margin-bottom:20px;">
+    <button type="submit" name="action" value="discover">Discover SQL Issues</button>
+    <button type="submit" name="action" value="fix"
+        onclick="return confirm('Are you sure you want to fix SQL issues? This will modify data.');">
+        Fix SQL Issues
+    </button>
+</form>
+
+<?php
+if (!$result) {
+    return;
 }
 
-// Form with buttons
-echo '<form method="post">';
-echo '<button type="submit" name="action" value="discover">Discover SQL Issues</button> ';
-echo '<button type="submit" name="action" value="fix">Fix SQL Issues</button>';
-echo '</form>';
+/**
+ * ---------------------------
+ * Summary Panel
+ * ---------------------------
+ */
+$summaryKeys = [
+    'attempted', 'fixed', 'unchanged', 'locked', 'errors'
+];
 
-// Display results if present
-if ($result) {
-    echo "<h2>Results</h2>";
-    prettyPrint($result);
+echo "<h2>Summary</h2>";
+echo "<table class='dataTable' style='width:400px'>";
+echo "<thead><tr><th>Metric</th><th>Count</th></tr></thead><tbody>";
+
+foreach ($summaryKeys as $key) {
+    if (isset($result[$key])) {
+        echo "<tr><td>{$key}</td><td>{$result[$key]}</td></tr>";
+    }
+}
+
+echo "</tbody></table>";
+
+/**
+ * ---------------------------
+ * Detailed Results Table
+ * ---------------------------
+ */
+if (!empty($result['details']) && is_array($result['details'])) {
+
+    echo "<h2>Details</h2>";
+    echo "<table class='dataTable' style='width:100%'>";
+    echo "<thead>
+            <tr>
+                <th>Record</th>
+                <th>Field</th>
+                <th>From</th>
+                <th>To / Expected</th>
+                <th>Status</th>
+                <th>Reason / Error</th>
+            </tr>
+          </thead>
+          <tbody>";
+
+    foreach ($result['details'] as $row) {
+
+        $record = htmlspecialchars($row['record'] ?? '');
+        $field  = htmlspecialchars($row['field'] ?? '');
+        $from   = htmlspecialchars($row['from'] ?? $row['current'] ?? '');
+        $to     = htmlspecialchars($row['to'] ?? $row['expected'] ?? '');
+        $status = htmlspecialchars($row['status'] ?? '');
+        $reason = htmlspecialchars($row['reason'] ?? $row['error'] ?? '');
+
+        $statusStyle = '';
+        if ($status === 'fixed') {
+            $statusStyle = "style='color:green;font-weight:bold;'";
+        } elseif ($status === 'error') {
+            $statusStyle = "style='color:#a00;font-weight:bold;'";
+        }
+
+        echo "<tr>
+                <td>{$record}</td>
+                <td>{$field}</td>
+                <td>{$from}</td>
+                <td>{$to}</td>
+                <td {$statusStyle}>{$status}</td>
+                <td>{$reason}</td>
+              </tr>";
+    }
+
+    echo "</tbody></table>";
 }
