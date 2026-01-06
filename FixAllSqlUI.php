@@ -26,8 +26,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 /* -----------------------------
  * Page Header
  * ----------------------------- */
-echo "<h1>Fix All SQL</h1>";
-echo "<p>Project-wide discovery and repair for SQL fields. Use with caution.</p>";
+echo "<div class='chklisthdr'>Fix All SQL</div>";
+echo "<p>Project-wide discovery and fix for SQL fields. Use with caution.</p>";
 
 if ($error) {
     echo "<div style='color:#a00;font-weight:bold;margin-bottom:10px;'>
