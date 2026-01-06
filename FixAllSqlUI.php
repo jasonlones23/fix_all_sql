@@ -26,11 +26,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 /* -----------------------------
  * Page Header
  * ----------------------------- */
-echo "<div class='card'>
-        <div class='card-header'>
-            <h3>Fix All SQL</h3>
-        </div>
-     </div>";
+echo "<h3><strong>Fix All SQL</strong></h3>";
 echo "<div class='card-body'>
         <h3 class='card-title'>Project-wide discovery and fix for SQL fields. <strong>Use with caution.</strong></h3>
       </div>";
@@ -45,7 +41,7 @@ if ($error) {
  * Action Buttons
  * ----------------------------- */
 echo "<form method='post' style='margin-bottom:20px;'>
-        <button type='submit' name='action' value='discover' class='btn btn-primary btn-lg'>Discover SQL Issues</button>
+        <button type='submit' name='action' value='discover' class='btn btn-secondary btn-lg'>Discover SQL Issues</button>
         <button type='submit' name='action' value='fix' class='btn btn-danger btn-lg'>Fix SQL Issues</button>
       </form>";
 
@@ -54,16 +50,14 @@ echo "<form method='post' style='margin-bottom:20px;'>
  * ============================= */
 if ($action === 'discover' && !empty($result)) {
 
-    echo "<div class='card'>
-            <div class='card-header'><h3>Discover Results</h3></div>
-          </div>";
+    echo "<h3><strong>Discover Results</strong></h3>";
     echo "<div class='card-body'>
              <h3 class='card-title'><strong>Total discrepancies found:</strong> {$result['count']}</h3>
           </div>";
 
     if (!empty($result['sample'])) {
 
-        echo "<table class='dataTable table-striped' style='width:100%;'>
+        echo "<table class='dataTable table-light table-striped' style='width:100%;'>
                 <thead>
                     <tr>
                         <th>Record</th>
@@ -102,16 +96,16 @@ if ($action === 'fix' && !empty($result)) {
           </div>";
 
     echo "<ul class='list-group'>
-            <li class='list-group-item d-flex justify-content-between align-items-center'><strong>Attempted:</strong> <span class='badge bg-primary rounded-pill'>{$result['attempted']}</span></li>
-            <li class='list-group-item d-flex justify-content-between align-items-center'><strong>Fixed:</strong> <span class='badge bg-primary rounded-pill'>{$result['fixed']}</span></li>
-            <li class='list-group-item d-flex justify-content-between align-items-center'><strong>Unchanged:</strong> <span class='badge bg-primary rounded-pill'>{$result['unchanged']}</span></li>
-            <li class='list-group-item d-flex justify-content-between align-items-center'><strong>Locked:</strong> <span class='badge bg-primary rounded-pill'>{$result['locked']}</span></li>
-            <li class='list-group-item d-flex justify-content-between align-items-center'><strong>Errors:</strong> <span class='badge bg-primary rounded-pill'>{$result['errors']}</span></li>
+            <li class='list-group-item d-flex justify-content-start align-items-center'><strong>Attempted:</strong> <span class='badge bg-primary rounded-pill'>{$result['attempted']}</span></li>
+            <li class='list-group-item d-flex justify-content-start align-items-center'><strong>Fixed:</strong> <span class='badge bg-primary rounded-pill'>{$result['fixed']}</span></li>
+            <li class='list-group-item d-flex justify-content-start align-items-center'><strong>Unchanged:</strong> <span class='badge bg-primary rounded-pill'>{$result['unchanged']}</span></li>
+            <li class='list-group-item d-flex justify-content-start align-items-center'><strong>Locked:</strong> <span class='badge bg-primary rounded-pill'>{$result['locked']}</span></li>
+            <li class='list-group-item d-flex justify-content-start align-items-center'><strong>Errors:</strong> <span class='badge bg-primary rounded-pill'>{$result['errors']}</span></li>
           </ul>";
 
     if (!empty($result['details'])) {
 
-        echo "<table class='dataTable table-striped' style='width:100%;'>
+        echo "<table class='dataTable table-light table-striped' style='width:100%;'>
                 <thead>
                     <tr>
                         <th>Record</th>
