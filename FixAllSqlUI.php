@@ -26,9 +26,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 /* -----------------------------
  * Page Header
  * ----------------------------- */
-echo "<div class='card' style='width: 18rem;'>Fix All SQL</div>";
+echo "<div class='card'>
+        <div class='card-header'>
+            <h3>Fix All SQL</h3>
+        </div>
+     </div>";
 echo "<div class='card-body'>
-        <div class='card-title'>Project-wide discovery and fix for SQL fields. <strong>Use with caution.</strong></div></div>";
+        <h3 class='card-title'>Project-wide discovery and fix for SQL fields. <strong>Use with caution.</strong></h3>
+      </div>";
 
 if ($error) {
     echo "<div style='color:#a00;font-weight:bold;margin-bottom:10px;'>
@@ -40,8 +45,8 @@ if ($error) {
  * Action Buttons
  * ----------------------------- */
 echo "<form method='post' style='margin-bottom:20px;'>
-        <button type='submit' name='action' value='discover' class='btn btn-outline-primary me-2'>Discover SQL Issues</button>
-        <button type='submit' name='action' value='fix' class='btn btn-outline-danger'>Fix SQL Issues</button>
+        <button type='submit' name='action' value='discover' class='btn btn-primary btn-lg'>Discover SQL Issues</button>
+        <button type='submit' name='action' value='fix' class='btn btn-danger btn-lg'>Fix SQL Issues</button>
       </form>";
 
 /* =============================
@@ -49,10 +54,12 @@ echo "<form method='post' style='margin-bottom:20px;'>
  * ============================= */
 if ($action === 'discover' && !empty($result)) {
 
-    echo "<div class='card border-secondary mb-3'>
-            <div class='card-header bg-light'><strong>Discover Results</strong></div></div>";
+    echo "<div class='card'>
+            <div class='card-header'><h3>Discover Results</h3></div>
+          </div>";
     echo "<div class='card-body'>
-             <div class='card-title'><strong>Total discrepancies found:</strong> {$result['count']}</div></div>";
+             <h3 class='card-title'><strong>Total discrepancies found:</strong> {$result['count']}</h3>
+          </div>";
 
     if (!empty($result['sample'])) {
 
@@ -66,7 +73,7 @@ if ($action === 'discover' && !empty($result)) {
                         <th>Reason</th>
                     </tr>
                 </thead>
-                <tbody>";
+               <tbody>";
 
         foreach ($result['sample'] as $row) {
             echo "<tr>
@@ -81,7 +88,7 @@ if ($action === 'discover' && !empty($result)) {
         echo "</tbody></table>";
 
     } else {
-        echo "<p>No discrepancies found.</p>";
+        echo "<h3>No discrepancies found.</h3>";
     }
 }
 
@@ -90,15 +97,16 @@ if ($action === 'discover' && !empty($result)) {
  * ============================= */
 if ($action === 'fix' && !empty($result)) {
 
-    echo "<div class='card' style='width: 18rem;'>
-            <div class='card-header'><strong>Fix Results</strong></div></div>";
+    echo "<div class='card'>
+            <div class='card-header'><h3>Fix Results</h3></div>
+          </div>";
 
-    echo "<ul class='list-group list-group-flush'>
-            <li class='list-group-item'><strong>Attempted:</strong> {$result['attempted']}</li>
-            <li class='list-group-item'><strong>Fixed:</strong> {$result['fixed']}</li>
-            <li class='list-group-item'><strong>Unchanged:</strong> {$result['unchanged']}</li>
-            <li class='list-group-item'><strong>Locked:</strong> {$result['locked']}</li>
-            <li class='list-group-item'><strong>Errors:</strong> {$result['errors']}</li>
+    echo "<ul class='list-group'>
+            <li class='list-group-item d-flex justify-content-between align-items-center'><strong>Attempted:</strong> <span class='badge bg-primary rounded-pill'>{$result['attempted']}</span></li>
+            <li class='list-group-item d-flex justify-content-between align-items-center'><strong>Fixed:</strong> <span class='badge bg-primary rounded-pill'>{$result['fixed']}</span></li>
+            <li class='list-group-item d-flex justify-content-between align-items-center'><strong>Unchanged:</strong> <span class='badge bg-primary rounded-pill'>{$result['unchanged']}</span></li>
+            <li class='list-group-item d-flex justify-content-between align-items-center'><strong>Locked:</strong> <span class='badge bg-primary rounded-pill'>{$result['locked']}</span></li>
+            <li class='list-group-item d-flex justify-content-between align-items-center'><strong>Errors:</strong> <span class='badge bg-primary rounded-pill'>{$result['errors']}</span></li>
           </ul>";
 
     if (!empty($result['details'])) {
@@ -106,12 +114,12 @@ if ($action === 'fix' && !empty($result)) {
         echo "<table class='dataTable table-striped' style='width:100%;'>
                 <thead>
                     <tr>
-                        <th scope='col'>Record</th>
-                        <th scope='col'>Field</th>
-                        <th scope='col'>From</th>
-                        <th scope='col'>To</th>
-                        <th scope='col'>Status</th>
-                        <th scope='col'>Reason / Error</th>
+                        <th>Record</th>
+                        <th>Field</th>
+                        <th>From</th>
+                        <th>To</th>
+                        <th>Status</th>
+                        <th>Reason / Error</th>
                     </tr>
                 </thead>
                 <tbody>";
@@ -127,7 +135,7 @@ if ($action === 'fix' && !empty($result)) {
                 $style = "style='color:#a00;font-weight:bold;'";
             }
 
-            echo "<tr scope='row'>
+            echo "<tr>
                     <td>" . htmlspecialchars($row['record'] ?? '') . "</td>
                     <td>" . htmlspecialchars($row['field'] ?? '') . "</td>
                     <td>" . htmlspecialchars($row['from'] ?? $row['current'] ?? '') . "</td>
