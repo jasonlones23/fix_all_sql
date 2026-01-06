@@ -51,7 +51,7 @@ echo "<br>
 if ($action === 'discover' && !empty($result)) {
 
     echo "<h5><strong>Discover Results</strong></h5>";
-    echo "<h5><strong>Total discrepancies found:</strong> {$result['count']}</h5>";
+    echo "<span><strong>Total discrepancies found:</strong></span> <span class='badge bg-secondary rounded-pill'>{$result['count']}</span>";
 
     if (!empty($result['sample'])) {
 
@@ -94,8 +94,6 @@ if ($action === 'fix' && !empty($result)) {
     echo "<ul class='list-group'>
             <li class='list-group-item'><strong>Attempted:</strong> <span class='badge bg-secondary rounded-pill'>{$result['attempted']}</span></li>
             <li class='list-group-item'><strong>Fixed:</strong> <span class='badge bg-secondary rounded-pill'>{$result['fixed']}</span></li>
-            <li class='list-group-item'><strong>Unchanged:</strong> <span class='badge bg-secondary rounded-pill'>{$result['unchanged']}</span></li>
-            <li class='list-group-item'><strong>Locked:</strong> <span class='badge bg-secondary rounded-pill'>{$result['locked']}</span></li>
             <li class='list-group-item'><strong>Errors:</strong> <span class='badge bg-secondary rounded-pill'>{$result['errors']}</span></li>
           </ul>";
 
