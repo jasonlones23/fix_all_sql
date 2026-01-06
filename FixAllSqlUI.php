@@ -27,7 +27,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
  * Page Header
  * ----------------------------- */
 echo "<h3><strong>Fix All SQL</strong></h3>";
-echo "<h1>Project-wide discovery and fix for SQL fields. <strong>Use with caution.</strong></h1>";
+echo "<h5>Project-wide discovery and fix for SQL fields. <strong>Use with caution.</strong></h5>";
 
 if ($error) {
     echo "<div style='color:#a00;font-weight:bold;margin-bottom:10px;'>
@@ -50,8 +50,8 @@ echo "<br>
  * ============================= */
 if ($action === 'discover' && !empty($result)) {
 
-    echo "<h2><strong>Discover Results</strong></h2>";
-    echo "<h1><strong>Total discrepancies found:</strong> {$result['count']}</h1>";
+    echo "<h5><strong>Discover Results</strong></h5>";
+    echo "<h5><strong>Total discrepancies found:</strong> {$result['count']}</h5>";
 
     if (!empty($result['sample'])) {
 
@@ -89,7 +89,7 @@ if ($action === 'discover' && !empty($result)) {
  * ============================= */
 if ($action === 'fix' && !empty($result)) {
 
-    echo "<h2>Fix Results</h2>";
+    echo "<h5>Fix Results</h5>";
 
     echo "<ul class='list-group'>
             <li class='list-group-item'><strong>Attempted:</strong> <span class='badge bg-secondary rounded-pill'>{$result['attempted']}</span></li>
