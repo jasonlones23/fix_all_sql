@@ -30,7 +30,6 @@ echo "<p>Project-wide discovery and repair for SQL fields. Use with caution.</p>
 if ($error) {
     echo "<div style='color:#a00;font-weight:bold;margin-bottom:10px;'>Error: {$error}</div>";
 }
-?>
 
 <form method="post" style="margin-bottom:20px;">
     <button type="submit" name="action" value="discover">Discover SQL Issues</button>
