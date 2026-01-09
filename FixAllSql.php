@@ -195,15 +195,18 @@ class FixAllSql extends AbstractExternalModule
     private function buildRecordLink($pid, $record, $form, $field, $event_id = null, $instance = 1)
     {
         $url = APP_PATH_WEBROOT . "DataEntry/index.php";
+
         $params = [
-            'pid'   => $pid,
-            'id'    => $record,
-            'page'  => $form,
-            'field' => $field
+            'pid'       => $pid,
+            'id'        => $record,
+            'page'      => $form,        // page/form name
+            'fldfocus'  => $field         // focus on this field
         ];
+
         if ($event_id) {
             $params['event_id'] = $event_id;
         }
+
         if ($instance && $instance > 1) {
             $params['instance'] = $instance;
         }
