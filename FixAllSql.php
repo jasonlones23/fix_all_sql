@@ -471,7 +471,7 @@ class FixAllSql extends AbstractExternalModule
                     'current'  => $current,
                     'expected' => $expected,
                     'status'   => 'manual',
-                    'link'     => $this->buildRecordLink($project_id, $record, $sf['form'], $field, $event_id, $instance),
+                    'link'     => $this->buildRecordLink($project_id, $record, $d['form'], $field, $event_id, $instance),
                     'reason'   => 'SQL value not save-time valid'
                 ];
             } elseif (!empty($result['errors'])) {
