@@ -121,15 +121,30 @@ if ($action === 'fix' && !empty($result)) {
                 $style = "style='color:green;font-weight:bold;'";
             } elseif ($status === 'error') {
                 $style = "style='color:#a00;font-weight:bold;'";
+            } elseif ($status === 'manual') {
+                $style = "style='color:orange;font-weight:bold;'";
             }
-
+            
             echo "<tr>
                     <td>" . htmlspecialchars($row['record'] ?? '') . "</td>
                     <td>" . htmlspecialchars($row['field'] ?? '') . "</td>
                     <td>" . htmlspecialchars($row['from'] ?? $row['current'] ?? '') . "</td>
                     <td>" . htmlspecialchars($row['to'] ?? $row['expected'] ?? '') . "</td>
                     <td {$style}>{$status}</td>
-                    <td>" . htmlspecialchars($row['reason'] ?? $row['error'] ?? '') . "</td>
+                    <td>
+                        <?php
+                            // Show manual fix link if present
+                            if (!empty($row['link']) && $row['status'] === 'manual') {
+                                echo '<a href="' . htmlspecialchars($row['link']) . '" target="_blank">Open Record</a>';
+                                if (!empty($row['expected'])) {
+                                    echo ' (Expected: ' . htmlspecialchars($row['expected']) . ')';
+                                }
+                            } else {
+                                // fallback to existing reason/error text
+                                echo htmlspecialchars($row['reason'] ?? $row['error'] ?? '');
+                            }
+                        ?>
+                        </td>
                   </tr>";
         }
 
