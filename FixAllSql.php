@@ -192,6 +192,25 @@ class FixAllSql extends AbstractExternalModule
         }
     }
 
+    private function buildRecordLink($pid, $record, $form, $field, $event_id = null, $instance = 1)
+    {
+        $url = APP_PATH_WEBROOT . "DataEntry/index.php";
+        $params = [
+            'pid'   => $pid,
+            'id'    => $record,
+            'page'  => $form,
+            'field' => $field
+        ];
+        if ($event_id) {
+            $params['event_id'] = $event_id;
+        }
+        if ($instance && $instance > 1) {
+            $params['instance'] = $instance;
+        }
+
+        return $url . '?' . http_build_query($params);
+    }
+
     /** --- DISCOVERY --- */
     private function discoverList($project_id, $sqlFields, $scope, $batchInfo)
     {
@@ -431,7 +450,28 @@ class FixAllSql extends AbstractExternalModule
                 'overwrite'
             );
 
+            // ---- NEW: handle enum/manual fix case ----
+            $manualFix = false;
             if (!empty($result['errors'])) {
+                foreach ($result['errors'] as $err) {
+                    if (str_contains($err, 'not a valid category')) {
+                        $manualFix = true;
+                        break;
+                    }
+                }
+            }
+
+            if ($manualFix) {
+                $report['details'][] = [
+                    'record'   => $record,
+                    'field'    => $field,
+                    'current'  => $current,
+                    'expected' => $expected,
+                    'status'   => 'manual',
+                    'link'     => $this->buildRecordLink($project_id, $record, $sf['form'], $field, $event_id, $instance),
+                    'reason'   => 'SQL value not save-time valid'
+                ];
+            } elseif (!empty($result['errors'])) {
                 $report['errors']++;
                 $report['details'][] = [
                     'record' => $record,
@@ -448,10 +488,6 @@ class FixAllSql extends AbstractExternalModule
                     'to'       => $expected,
                     'status'   => 'fixed'
                 ];
-            }
-
-            if ($report['fixed'] >= $maxBatch) {
-                break;
             }
         }
 
