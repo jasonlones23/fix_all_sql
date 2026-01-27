@@ -189,11 +189,10 @@ class FixAllSql extends AbstractExternalModule
                 continue;
             }
 
-            // ---- DIRECT DATABASE WRITE ----
             $sql = "
-                INSERT INTO redcap_data (project_id, event_id, record, field_name, value, instance, timestamp)
-                VALUES (?, ?, ?, ?, ?, ?, NOW())
-                ON DUPLICATE KEY UPDATE value = VALUES(value), timestamp = NOW()
+                INSERT INTO redcap_data (project_id, event_id, record, field_name, value, instance)
+                VALUES (?, ?, ?, ?, ?, ?)
+                ON DUPLICATE KEY UPDATE value = VALUES(value)
             ";
             $params = [$project_id, $event_id, $record, $field, $expected, $instance];
 
