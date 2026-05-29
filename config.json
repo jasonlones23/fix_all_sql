@@ -3,7 +3,7 @@
   "namespace": "OSU\\FixAllSql",
   "description": "Project-wide discovery, preview, and repair of SQL-backed fields, modeled after Data Quality Rule H (Fix All Calcs).",
   "framework-version": 15,
-  "version": "0.6.3",
+  "version": "0.6.1",
 
   "authors": [
     {
@@ -37,8 +37,8 @@
       "type": "text"
     },
     {
-      "key": "record_limit",
-      "name": "Process first N records (blank or 0 = all)",
+      "key": "batch_size",
+      "name": "Batch size (records per processing chunk)",
       "type": "number"
     },
     {
