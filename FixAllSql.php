@@ -1,4 +1,3 @@
-
 <?php
 namespace OSU\FixAllSql;
 
