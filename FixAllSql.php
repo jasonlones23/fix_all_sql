@@ -6,8 +6,8 @@ use ExternalModules\AbstractExternalModule;
 class FixAllSql extends AbstractExternalModule
 {
     const DEFAULT_SELECTION_MODE = 'keep_if_valid';
-    const DEFAULT_BATCH_SIZE = 100;
-    const MAX_BATCH_SIZE = 1000;
+    const DEFAULT_RECORD_LIMIT = 0; // 0 = all
+    const MAX_RECORD_LIMIT = 100000; // sanity cap
 
     /** @var array */
     private $repeatConfigCache = [];
@@ -42,10 +42,10 @@ class FixAllSql extends AbstractExternalModule
             ];
         }
 
-        $recordBatches = $this->getRecordBatches($project_id, $options['batch_size']);
-        $this->log("Record batch count: " . count($recordBatches));
+        $records = $this->getTargetRecords($project_id, $options);
+        $this->log("Target record count: " . count($records));
 
-        $result = $this->discoverList($project_id, $Proj, $sqlFields, $options, $recordBatches);
+        $result = $this->discoverList($project_id, $Proj, $sqlFields, $options, $records);
 
         $this->log("Discrepancies found: " . $result['count']);
         if (!empty($result['items'])) {
@@ -98,8 +98,10 @@ class FixAllSql extends AbstractExternalModule
             ];
         }
 
-        $recordBatches = $this->getRecordBatches($project_id, $options['batch_size']);
-        $discovered = $this->discoverList($project_id, $Proj, $sqlFields, $options, $recordBatches);
+        $records = $this->getTargetRecords($project_id, $options);
+        $this->log("Target record count: " . count($records));
+
+        $discovered = $this->discoverList($project_id, $Proj, $sqlFields, $options, $records);
 
         $report = [
             'attempted' => 0,
@@ -270,7 +272,7 @@ class FixAllSql extends AbstractExternalModule
 
         $configuredEvents = $overrides['scope_events'] ?? $this->getProjectSetting('scope_events');
         $configuredInstruments = $overrides['scope_instruments'] ?? $this->getProjectSetting('scope_instruments');
-        $configuredBatchSize = $overrides['batch_size'] ?? $this->getProjectSetting('batch_size');
+        $configuredRecordLimit = $overrides['record_limit'] ?? $this->getProjectSetting('record_limit');
         $configuredSimulate = $overrides['simulate_only'] ?? $this->getProjectSetting('simulate_only');
         $configuredSelection = $overrides['selection_mode'] ?? $this->getProjectSetting('selection_mode');
 
@@ -283,11 +285,11 @@ class FixAllSql extends AbstractExternalModule
             $selectionMode = self::DEFAULT_SELECTION_MODE;
         }
 
-        $batchSize = (int)$configuredBatchSize;
-        if ($batchSize < 1) {
-            $batchSize = self::DEFAULT_BATCH_SIZE;
+        $recordLimit = (int)$configuredRecordLimit;
+        if ($recordLimit < 0) {
+            $recordLimit = self::DEFAULT_RECORD_LIMIT;
         }
-        $batchSize = min($batchSize, self::MAX_BATCH_SIZE);
+        $recordLimit = min($recordLimit, self::MAX_RECORD_LIMIT)
 
         $resolvedEventIds = $this->resolveScopedEventIds($Proj, $scopeEvents);
         $validInstruments = $this->resolveScopedInstruments($Proj, $scopeInstruments);
@@ -296,7 +298,7 @@ class FixAllSql extends AbstractExternalModule
             'scope_events'       => $scopeEvents,
             'scope_instruments'  => $validInstruments,
             'event_ids'          => $resolvedEventIds,
-            'batch_size'         => $batchSize,
+            'record_limit'       => $recordLimit,
             'simulate_only'      => !empty($configuredSimulate),
             'selection_mode'     => $selectionMode,
         ];
@@ -353,16 +355,24 @@ class FixAllSql extends AbstractExternalModule
         return array_values(array_unique($matched));
     }
 
-    private function getRecordBatches($project_id, $batchSize)
+    private function getTargetRecords($project_id, array $options)
     {
         $records = \Records::getRecordList($project_id, null, true);
+        $records = array_values($records);
 
         if (empty($records)) {
-            return [[]];
+            return [];
         }
 
-        return array_chunk(array_values($records), $batchSize);
+        $recordLimit = (int)($options['record_limit'] ?? 0);
+
+        if ($recordLimit > 0) {
+            $records = array_slice($records, 0, $recordLimit);
     }
+
+        return $records;
+    }
+
 
     /** ---------------------------------------------------------------------
      *  SQL field discovery / event applicability
@@ -679,94 +689,92 @@ class FixAllSql extends AbstractExternalModule
      *  Discovery engine
      *  ------------------------------------------------------------------ */
 
-    private function discoverList($project_id, $Proj, array $sqlFields, array $options, array $recordBatches)
+    private function discoverList($project_id, $Proj, array $sqlFields, array $options, array $records)
     {
         $items = [];
         $recordsSeen = [];
 
         $eventIds = $options['event_ids'];
 
-        foreach ($recordBatches as $batchIndex => $recordBatch) {
-            $this->log("Discover batch " . ($batchIndex + 1) . "/" . count($recordBatches) . " record count=" . count($recordBatch));
+        $this->log("Discover target records: " . count($records));
 
-            foreach ($recordBatch as $record) {
-                $recordsSeen[] = $record;
+        foreach ($records as $record) {
+            $recordsSeen[] = $record;
 
-                foreach ($eventIds as $event_id) {
-                    foreach ($sqlFields as $sf) {
-                        $field = $sf['field'];
-                        $form  = $sf['form'];
+            foreach ($eventIds as $event_id) {
+                foreach ($sqlFields as $sf) {
+                    $field = $sf['field'];
+                    $form  = $sf['form'];
 
-                        if (!$this->formAppliesToEvent($Proj, $form, $event_id)) {
+                    if (!$this->formAppliesToEvent($Proj, $form, $event_id)) {
+                        continue;
+                    }
+
+                    $repeatConfig = $this->getRepeatConfig($event_id, $form);
+                    $instances = $this->getInstancesForContext($project_id, $record, $event_id, $form);
+
+                    foreach ($instances as $instance) {
+                        $current = $this->getCurrentValue($project_id, $record, $field, $event_id, $instance);
+                        $current = ($current === null) ? '' : (string)$current;
+
+                        $enum = $this->sqlEnumForContext(
+                            $Proj,
+                            $field,
+                            $sf['raw_sql'],
+                            $record,
+                            $event_id,
+                            $instance
+                        );
+
+                        if ($enum === null || $enum === false || trim((string)$enum) === '') {
                             continue;
                         }
 
-                        $repeatConfig = $this->getRepeatConfig($event_id, $form);
-                        $instances = $this->getInstancesForContext($project_id, $record, $event_id, $form);
+                        $parsed = \parseEnum($enum);
+                        if (!is_array($parsed) || empty($parsed)) {
+                            continue;
+                        }
 
-                        foreach ($instances as $instance) {
-                            $current = $this->getCurrentValue($project_id, $record, $field, $event_id, $instance);
-                            $current = ($current === null) ? '' : (string)$current;
+                        $resolved = $this->resolveExpectedValue(
+                            $parsed,
+                            $options['selection_mode'],
+                            $current
+                        );
 
-                            $enum = $this->sqlEnumForContext(
-                                $Proj,
-                                $field,
-                                $sf['raw_sql'],
-                                $record,
-                                $event_id,
-                                $instance
-                            );
+                        if (empty($resolved['ok'])) {
+                            $items[] = [
+                                'record'            => $record,
+                                'event_id'          => $event_id,
+                                'instance'          => $instance,
+                                'repeat_instrument' => $repeatConfig['repeat_instrument'],
+                                'field'             => $field,
+                                'form'              => $form,
+                                'current'           => $current,
+                                'expected'          => null,
+                                'raw_sql'           => $sf['raw_sql'],
+                                'reason'            => $resolved['reason'],
+                                'status'            => 'unresolved',
+                            ];
+                            continue;
+                        }
 
-                            if ($enum === null || $enum === false || trim((string)$enum) === '') {
-                                continue;
-                            }
+                        $expected = (string)$resolved['value'];
 
-                            $parsed = \parseEnum($enum);
-                            if (!is_array($parsed) || empty($parsed)) {
-                                continue;
-                            }
-
-                            $resolved = $this->resolveExpectedValue(
-                                $parsed,
-                                $options['selection_mode'],
-                                $current
-                            );
-
-                            if (empty($resolved['ok'])) {
-                                $items[] = [
-                                    'record'            => $record,
-                                    'event_id'          => $event_id,
-                                    'instance'          => $instance,
-                                    'repeat_instrument' => $repeatConfig['repeat_instrument'],
-                                    'field'             => $field,
-                                    'form'              => $form,
-                                    'current'           => $current,
-                                    'expected'          => null,
-                                    'raw_sql'           => $sf['raw_sql'],
-                                    'reason'            => $resolved['reason'],
-                                    'status'            => 'unresolved',
-                                ];
-                                continue;
-                            }
-
-                            $expected = (string)$resolved['value'];
-
-                            if ($current !== $expected) {
-                                $items[] = [
-                                    'record'            => $record,
-                                    'event_id'          => $event_id,
-                                    'instance'          => $instance,
-                                    'repeat_instrument' => $repeatConfig['repeat_instrument'],
-                                    'field'             => $field,
-                                    'form'              => $form,
-                                    'current'           => $current,
-                                    'expected'          => $expected,
-                                    'raw_sql'           => $sf['raw_sql'],
-                                    'reason'            => ($current === '' ? 'empty' : 'mismatch'),
-                                    'selection_reason'  => $resolved['reason'],
-                                    'status'            => 'fixable',
-                                ];
-                            }
+                        if ($current !== $expected) {
+                            $items[] = [
+                                'record'            => $record,
+                                'event_id'          => $event_id,
+                                'instance'          => $instance,
+                                'repeat_instrument' => $repeatConfig['repeat_instrument'],
+                                'field'             => $field,
+                                'form'              => $form,
+                                'current'           => $current,
+                                'expected'          => $expected,
+                                'raw_sql'           => $sf['raw_sql'],
+                                'reason'            => ($current === '' ? 'empty' : 'mismatch'),
+                                'selection_reason'  => $resolved['reason'],
+                                'status'            => 'fixable',
+                            ];
                         }
                     }
                 }
