@@ -1,6 +1,10 @@
 <?php
 namespace OSU\FixAllSql;
+
 use ExternalModules\ExternalModules;
+
+/** @var FixAllSql $module */
+$module = ExternalModules::getModuleInstance('fix_all_sql');
 
 $action = $_POST['action'] ?? null;
 $result = null;
