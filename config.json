@@ -3,7 +3,7 @@
   "namespace": "OSU\\FixAllSql",
   "description": "Project-wide discovery, preview, and repair of SQL-backed fields, modeled after Data Quality Rule H (Fix All Calcs).",
   "framework-version": 15,
-  "version": "0.6.0",
+  "version": "0.6.1",
 
   "authors": [
     {
@@ -25,43 +25,33 @@
     ]
   },
 
-  "project-settings": [
-    {
-      "key": "enable_project",
-      "name": "Enable Fix All SQL for this project",
-      "type": "checkbox"
-    },
-    {
-      "key": "scope_instruments",
-      "name": "Default limit to instruments (comma-separated)",
-      "type": "text"
-    },
-    {
-      "key": "scope_events",
-      "name": "Default limit to events (unique event names, comma-separated)",
-      "type": "text"
-    },
-    {
-      "key": "batch_size",
-      "name": "Default batch size per write run",
-      "type": "number"
-    },
-    {
-      "key": "simulate_only",
-      "name": "Default to dry-run only (no writes)",
-      "type": "checkbox"
-    },
-    {
-      "key": "selection_mode",
-      "name": "Default behavior when SQL returns multiple results (keep_if_valid | first | min | max | none)",
-      "type": "text"
-    },
-    {
-      "key": "enable_run_logging",
-      "name": "Log Fix All SQL runs",
-      "type": "checkbox"
-    }
-  ],
+ "project-settings": [
+  {
+    "key": "scope_instruments",
+    "name": "Limit to instruments (comma-separated)",
+    "type": "text"
+  },
+  {
+    "key": "scope_events",
+    "name": "Limit to events (unique event names, comma-separated)",
+    "type": "text"
+  },
+  {
+    "key": "record_limit",
+    "name": "Process first N records (blank or 0 = all)",
+    "type": "number"
+  },
+  {
+    "key": "simulate_only",
+    "name": "Dry-run only (no writes)",
+    "type": "checkbox"
+  },
+  {
+    "key": "selection_mode",
+    "name": "When SQL returns multiple results (keep_if_valid | first | min | max | none)",
+    "type": "text"
+  }
+]
 
   "system-settings": [
     {
