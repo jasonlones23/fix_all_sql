@@ -289,7 +289,7 @@ class FixAllSql extends AbstractExternalModule
         if ($recordLimit < 0) {
             $recordLimit = self::DEFAULT_RECORD_LIMIT;
         }
-        $recordLimit = min($recordLimit, self::MAX_RECORD_LIMIT)
+        $recordLimit = min($recordLimit, self::MAX_RECORD_LIMIT);
 
         $resolvedEventIds = $this->resolveScopedEventIds($Proj, $scopeEvents);
         $validInstruments = $this->resolveScopedInstruments($Proj, $scopeInstruments);
