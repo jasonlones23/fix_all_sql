@@ -6,8 +6,8 @@ use ExternalModules\AbstractExternalModule;
 class FixAllSql extends AbstractExternalModule
 {
     const DEFAULT_SELECTION_MODE = 'keep_if_valid';
-    const DEFAULT_RECORD_LIMIT = 0; // 0 = all
-    const MAX_RECORD_LIMIT = 100000; // sanity cap
+    const DEFAULT_RECORD_LIMIT = 0;      // 0 = all
+    const MAX_RECORD_LIMIT = 100000;     // sanity cap
 
     /** @var array */
     private $repeatConfigCache = [];
@@ -35,10 +35,11 @@ class FixAllSql extends AbstractExternalModule
             $this->log("No SQL fields found for this project/scope.");
             $this->log("=== Fix All SQL: Discover End ===");
             return [
-                'count'   => 0,
-                'sample'  => [],
-                'records' => [],
-                'items'   => [],
+                'count'           => 0,
+                'sample'          => [],
+                'records'         => [],
+                'items'           => [],
+                'records_scanned' => 0,
             ];
         }
 
@@ -57,10 +58,11 @@ class FixAllSql extends AbstractExternalModule
         $this->log("=== Fix All SQL: Discover End ===");
 
         return [
-            'count'   => $result['count'],
-            'sample'  => array_slice($result['items'], 0, 25),
-            'records' => $result['records'],
-            'items'   => $result['items'],
+            'count'           => $result['count'],
+            'sample'          => array_slice($result['items'], 0, 25),
+            'records'         => $result['records'],
+            'items'           => $result['items'],
+            'records_scanned' => count($records),
         ];
     }
 
@@ -88,13 +90,14 @@ class FixAllSql extends AbstractExternalModule
             $this->log("No SQL fields found for this project/scope.");
             $this->log("=== Fix All SQL: Fix End ===");
             return [
-                'attempted' => 0,
-                'fixed'     => 0,
-                'unchanged' => 0,
-                'locked'    => 0,
-                'manual'    => 0,
-                'errors'    => 0,
-                'details'   => [],
+                'records_scanned' => 0,
+                'attempted'       => 0,
+                'fixed'           => 0,
+                'unchanged'       => 0,
+                'locked'          => 0,
+                'manual'          => 0,
+                'errors'          => 0,
+                'details'         => [],
             ];
         }
 
@@ -104,13 +107,14 @@ class FixAllSql extends AbstractExternalModule
         $discovered = $this->discoverList($project_id, $Proj, $sqlFields, $options, $records);
 
         $report = [
-            'attempted' => 0,
-            'fixed'     => 0,
-            'unchanged' => 0,
-            'locked'    => 0,
-            'manual'    => 0,
-            'errors'    => 0,
-            'details'   => [],
+            'records_scanned' => count($records),
+            'attempted'       => 0,
+            'fixed'           => 0,
+            'unchanged'       => 0,
+            'locked'          => 0,
+            'manual'          => 0,
+            'errors'          => 0,
+            'details'         => [],
         ];
 
         if (empty($discovered['items'])) {
@@ -124,6 +128,21 @@ class FixAllSql extends AbstractExternalModule
         $Locking->findLockedWholeRecord($project_id, $discovered['records']);
 
         foreach ($discovered['items'] as $item) {
+            // Only process rows that discovery explicitly marked as fixable
+            if (($item['status'] ?? '') !== 'fixable') {
+                $report['unchanged']++;
+                $report['details'][] = [
+                    'record'            => $item['record'] ?? '',
+                    'event_id'          => $item['event_id'] ?? '',
+                    'instance'          => $item['instance'] ?? 1,
+                    'repeat_instrument' => $item['repeat_instrument'] ?? '',
+                    'field'             => $item['field'] ?? '',
+                    'status'            => 'unchanged',
+                    'reason'            => 'skipped non-fixable discovery item',
+                ];
+                continue;
+            }
+
             $report['attempted']++;
 
             $record           = $item['record'];
@@ -368,11 +387,10 @@ class FixAllSql extends AbstractExternalModule
 
         if ($recordLimit > 0) {
             $records = array_slice($records, 0, $recordLimit);
-    }
+        }
 
         return $records;
     }
-
 
     /** ---------------------------------------------------------------------
      *  SQL field discovery / event applicability
