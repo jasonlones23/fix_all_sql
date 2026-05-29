@@ -28,37 +28,37 @@
   "project-settings": [
     {
       "key": "enable_project",
-      "name": "&lt;b&gt;Enable Fix All SQL for this project&lt;/b&gt;",
+      "name": "Enable Fix All SQL for this project",
       "type": "checkbox"
     },
     {
       "key": "scope_instruments",
-      "name": "&lt;b&gt;Default limit to instruments (comma-separated)&lt;/b&gt;",
+      "name": "Default limit to instruments (comma-separated)",
       "type": "text"
     },
     {
       "key": "scope_events",
-      "name": "&lt;b&gt;Default limit to events (unique event names, comma-separated)&lt;/b&gt;",
+      "name": "Default limit to events (unique event names, comma-separated)",
       "type": "text"
     },
     {
       "key": "batch_size",
-      "name": "&lt;b&gt;Default batch size per write run&lt;/b&gt;",
+      "name": "Default batch size per write run",
       "type": "number"
     },
     {
       "key": "simulate_only",
-      "name": "&lt;b&gt;Default to dry-run only (no writes)&lt;/b&gt;",
+      "name": "Default to dry-run only (no writes)",
       "type": "checkbox"
     },
     {
       "key": "selection_mode",
-      "name": "&lt;b&gt;Default behavior when SQL returns multiple results&lt;/b&gt; (keep_if_valid | first | min | max | none)",
+      "name": "Default behavior when SQL returns multiple results (keep_if_valid | first | min | max | none)",
       "type": "text"
     },
     {
       "key": "enable_run_logging",
-      "name": "&lt;b&gt;Log Fix All SQL runs&lt;/b&gt;",
+      "name": "Log Fix All SQL runs",
       "type": "checkbox"
     }
   ],
@@ -66,12 +66,12 @@
   "system-settings": [
     {
       "key": "enable_module",
-      "name": "&lt;b&gt;Enable Fix All SQL globally&lt;/b&gt;",
+      "name": "Enable Fix All SQL globally",
       "type": "checkbox"
     },
     {
       "key": "max_records_threshold",
-      "name": "&lt;b&gt;Safety cut-off: max records per run&lt;/b&gt;",
+      "name": "Safety cut-off: max records per run",
       "type": "number"
     }
   ]
