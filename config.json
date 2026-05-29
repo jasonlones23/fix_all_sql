@@ -27,16 +27,6 @@
 
   "project-settings": [
     {
-      "key": "scope_instruments",
-      "name": "Limit to instruments (comma-separated)",
-      "type": "text"
-    },
-    {
-      "key": "scope_events",
-      "name": "Limit to events (unique event names, comma-separated)",
-      "type": "text"
-    },
-    {
       "key": "record_limit",
       "name": "Process first N records (blank or 0 = all)",
       "type": "number"
