@@ -1,9 +1,9 @@
 {
   "name": "Fix All SQL",
   "namespace": "OSU\\FixAllSql",
-  "description": "Project-wide discovery and repair for SQL fields, mirroring Data Quality Rule H (Fix All Calcs).",
+  "description": "Project-wide discovery, preview, and repair of SQL-backed fields, modeled after Data Quality Rule H (Fix All Calcs).",
   "framework-version": 15,
-  "version": "0.5.5",
+  "version": "0.6.0",
 
   "authors": [
     {
@@ -27,41 +27,51 @@
 
   "project-settings": [
     {
+      "key": "enable_project",
+      "name": "&lt;b&gt;Enable Fix All SQL for this project&lt;/b&gt;",
+      "type": "checkbox"
+    },
+    {
       "key": "scope_instruments",
-      "name": "<b>Limit to instruments (comma-separated)</b>",
+      "name": "&lt;b&gt;Default limit to instruments (comma-separated)&lt;/b&gt;",
       "type": "text"
     },
     {
       "key": "scope_events",
-      "name": "<b>Limit to events (unique event names, comma-separated)</b>",
+      "name": "&lt;b&gt;Default limit to events (unique event names, comma-separated)&lt;/b&gt;",
       "type": "text"
     },
     {
       "key": "batch_size",
-      "name": "<b>Batch size per write run</b>",
+      "name": "&lt;b&gt;Default batch size per write run&lt;/b&gt;",
       "type": "number"
     },
     {
       "key": "simulate_only",
-      "name": "<b>Dry-run only (no writes)</b>",
+      "name": "&lt;b&gt;Default to dry-run only (no writes)&lt;/b&gt;",
       "type": "checkbox"
     },
     {
       "key": "selection_mode",
-      "name": "<b>When SQL returns multiple results</b> (keep_if_valid | first | min | max | none)",
+      "name": "&lt;b&gt;Default behavior when SQL returns multiple results&lt;/b&gt; (keep_if_valid | first | min | max | none)",
       "type": "text"
+    },
+    {
+      "key": "enable_run_logging",
+      "name": "&lt;b&gt;Log Fix All SQL runs&lt;/b&gt;",
+      "type": "checkbox"
     }
   ],
 
   "system-settings": [
     {
       "key": "enable_module",
-      "name": "<b>Enable Fix All SQL globally</b>",
+      "name": "&lt;b&gt;Enable Fix All SQL globally&lt;/b&gt;",
       "type": "checkbox"
     },
     {
       "key": "max_records_threshold",
-      "name": "<b>Safety cut-off: max records per run</b>",
+      "name": "&lt;b&gt;Safety cut-off: max records per run&lt;/b&gt;",
       "type": "number"
     }
   ]
