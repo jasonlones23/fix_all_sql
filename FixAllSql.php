@@ -582,7 +582,7 @@ class FixAllSql extends AbstractExternalModule
      *  Current value / SQL evaluation / selection mode
      *  ------------------------------------------------------------------ */
 
-    private function getCurrentValue($project_id, $record, $field, $event_id = null, $instance = 1)
+    private function getCurrentValue($project_id, $record, $field, $event_id = 1)
     {
         $Proj = $this->project();
 
@@ -593,24 +593,47 @@ class FixAllSql extends AbstractExternalModule
         $event_id = (int)$event_id;
         $instance = (int)($instance ?: 1);
 
-        $sql = "
-            SELECT value
-            FROM redcap_data
-            WHERE project_id = ?
-              AND record = ?
-              AND field_name = ?
-              AND event_id = ?
-              AND instance = ?
-            LIMIT 1
-        ";
+        if ($instance > 1) {
+            // Repeating context
+            $sql = "
+                SELECT value
+                FROM redcap_data
+                WHERE project_id = ?
+                AND record = ?
+                AND field_name = ?
+                AND event_id = ?
+                AND instance = ?
+                LIMIT 1
+            ";
 
-        $q = db_query($sql, [
-            $project_id,
-            $record,
-            $field,
-            $event_id,
-            $instance
-        ]);
+            $q = db_query($sql, [
+                $project_id,
+                $record,
+                $field,
+                $event_id,
+                $instance
+            ]);
+        } else {
+            // Non-repeating context: REDCap commonly stores instance as NULL
+            $sql = "
+                SELECT value
+                FROM redcap_data
+                WHERE project_id = ?
+                AND record = ?
+                AND field_name = ?
+                AND event_id = ?
+                AND (instance IS NULL OR instance = 1)
+                ORDER BY instance DESC
+                LIMIT 1
+            ";
+
+            $q = db_query($sql, [
+                $project_id,
+                $record,
+                $field,
+                $event_id
+            ]);
+        }
 
         if (!$q || db_num_rows($q) === 0) {
             return null;
