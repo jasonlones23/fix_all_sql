@@ -39,7 +39,7 @@ $checked = function ($value) {
 $defaults = [
     'scope_instruments' => (string)$module->getProjectSetting('scope_instruments'),
     'scope_events'      => (string)$module->getProjectSetting('scope_events'),
-    'batch_size'        => (string)$module->getProjectSetting('batch_size'),
+    'record_limit'      => (string)$module->getProjectSetting('record_limit'),
     'selection_mode'    => (string)$module->getProjectSetting('selection_mode'),
     'simulate_only'     => !empty($module->getProjectSetting('simulate_only')) ? 1 : 0,
 ];
@@ -52,7 +52,7 @@ $defaults = [
 $form = [
     'scope_instruments' => $_POST['scope_instruments'] ?? $defaults['scope_instruments'],
     'scope_events'      => $_POST['scope_events'] ?? $defaults['scope_events'],
-    'batch_size'        => $_POST['batch_size'] ?? $defaults['batch_size'],
+    'record_limit'      => $_POST['record_limit'] ?? $defaults['record_limit'],
     'selection_mode'    => $_POST['selection_mode'] ?? ($defaults['selection_mode'] ?: FixAllSql::DEFAULT_SELECTION_MODE),
     'simulate_only'     => isset($_POST['simulate_only']) ? 1 : $defaults['simulate_only'],
     'confirm_live_run'  => isset($_POST['confirm_live_run']) ? 1 : 0,
@@ -68,7 +68,7 @@ $form = [
 $overrides = [
     'scope_instruments' => trim((string)$form['scope_instruments']),
     'scope_events'      => trim((string)$form['scope_events']),
-    'batch_size'        => trim((string)$form['batch_size']),
+    'record_limit'      => trim((string)$form['record_limit']),
     'selection_mode'    => trim((string)$form['selection_mode']),
     'simulate_only'     => !empty($_POST['simulate_only']) ? 1 : 0,
 ];
@@ -308,18 +308,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 </div>
 
                 <div class="fixallsql-field quarter">
-                    <label for="batch_size">Batch size</label>
+                    <label for="record_limit">Process N records</label>
                     <input
                         type="number"
-                        id="batch_size"
-                        name="batch_size"
-                        min="1"
-                        max="1000"
-                        value="<?= $h($form['batch_size']) ?>"
-                        placeholder="100"
+                        id="record_limit"
+                        name="record_limit"
+                        min="0"
+                        max="100000"
+                        value="<?= $h($form['record_limit']) ?>"
+                        placeholder="0"
                     >
                     <span class="fixallsql-help">
-                        Controls record chunk size during discovery/fix processing.
+                        0 or blank = process all records in scope. Use a small number for controlled testing.
                     </span>
                 </div>
 
@@ -382,6 +382,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <h4 style="margin-top:0;">Discover Results</h4>
 
             <div class="fixallsql-summary">
+                <span class="fixallsql-badge fixallsql-badge-info">
+                    Records processed: <?= $h($result['records_scanned'] ?? 0) ?>
+                </span>
                 <span class="fixallsql-badge fixallsql-badge-secondary">
                     Total discrepancies found: <?= $h($count) ?>
                 </span>
@@ -453,6 +456,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <h4 style="margin-top:0;">Fix Results</h4>
 
             <div class="fixallsql-summary">
+                <span class="fixallsql-badge fixallsql-badge-info">Records processed: <?= $h($result['records_scanned'] ?? 0) ?></span>
                 <span class="fixallsql-badge fixallsql-badge-secondary">Attempted: <?= $h($result['attempted'] ?? 0) ?></span>
                 <span class="fixallsql-badge fixallsql-badge-success">Fixed: <?= $h($result['fixed'] ?? 0) ?></span>
                 <span class="fixallsql-badge fixallsql-badge-info">Unchanged: <?= $h($result['unchanged'] ?? 0) ?></span>
