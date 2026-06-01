@@ -599,71 +599,28 @@ class FixAllSql extends AbstractExternalModule
         $event_id = (int)$event_id;
         $instance = (int)($instance ?: 1);
 
-        if ($instance > 1) {
-            // Repeating context
-            $sql = "
-                SELECT value
-                FROM redcap_data
-                WHERE project_id = ?
-                AND record = ?
-                AND field_name = ?
-                AND event_id = ?
-                AND instance = ?
-                LIMIT 1
-            ";
+        $data = \REDCap::getData($project_id, 'array', [$record], [$field], [$event_id]);
 
-            $q = db_query($sql, [
-                $project_id,
-                $record,
-                $field,
-                $event_id,
-                $instance
-            ]);
-        } else {
-            // Non-repeating context: support rows stored with instance NULL or 1
-            $sql = "
-                SELECT value
-                FROM redcap_data
-                WHERE project_id = ?
-                AND record = ?
-                AND field_name = ?
-                AND event_id = ?
-                AND (instance IS NULL OR instance = 1)
-                ORDER BY instance DESC
-                LIMIT 1
-            ";
-
-            $q = db_query($sql, [
-                $project_id,
-                $record,
-                $field,
-                $event_id
-            ]);
-        }
-
-        if (!$q || db_num_rows($q) === 0) {
+        if (empty($data[$record][$event_id])) {
             return null;
         }
 
-        return db_result($q, 0, 'value');
-    }
-
-    private function sqlEnumForContext($Proj, $field, $rawSql, $record, $event_id, $instance)
-    {
-        if (\Piping::containsSpecialTags($rawSql)) {
-            return \getSqlFieldEnum(
-                $rawSql,
-                $Proj->project_id,
-                $record,
-                $event_id,
-                $instance,
-                null,
-                null,
-                $Proj->metadata[$field]['form_name']
-            );
+        // Repeating context
+        if ($instance > 1) {
+            return $data[$record][$event_id][$instance][$field] ?? null;
         }
 
-        return \getSqlFieldEnum($rawSql);
+        // Non-repeating context
+        if (isset($data[$record][$event_id][$field])) {
+            return $data[$record][$event_id][$field];
+        }
+
+        // Some structures may still expose instance 1
+        if (isset($data[$record][$event_id][1][$field])) {
+            return $data[$record][$event_id][1][$field];
+        }
+
+        return null;
     }
 
     private function resolveExpectedValue(array $parsed, $selectionMode, $current = null)
