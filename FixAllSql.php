@@ -582,7 +582,7 @@ class FixAllSql extends AbstractExternalModule
      *  Current value / SQL evaluation / selection mode
      *  ------------------------------------------------------------------ */
 
-    private function getCurrentValue($project_id, $record, $field, $event_id = 1)
+    private function getCurrentValue($project_id, $record, $field, $event_id = null, $instance = 1)
     {
         $Proj = $this->project();
 
@@ -614,7 +614,7 @@ class FixAllSql extends AbstractExternalModule
                 $instance
             ]);
         } else {
-            // Non-repeating context: REDCap commonly stores instance as NULL
+            // Non-repeating context: support rows stored with instance NULL or 1
             $sql = "
                 SELECT value
                 FROM redcap_data
