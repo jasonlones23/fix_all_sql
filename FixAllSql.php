@@ -205,6 +205,12 @@ class FixAllSql extends AbstractExternalModule
                 'overwrite'
             );
 
+            $this->log("DEBUG save payload: " . json_encode($payloadRow));
+            $this->log("DEBUG save result: " . print_r($result, true));
+
+            $afterSave = $this->getCurrentValue($project_id, $record, $field, $event_id, $instance);
+            $this->log("DEBUG value immediately after save for record={$record}, field={$field}, event_id={$event_id}, instance={$instance}: " . var_export($afterSave, true));
+
             $classification = $this->classifySaveResult($result);
 
             if ($classification['status'] === 'ok') {
