@@ -792,6 +792,24 @@ class FixAllSql extends AbstractExternalModule
         ];
     }
 
+    private function sqlEnumForContext($Proj, $field, $rawSql, $record, $event_id, $instance)
+    {
+        if (\Piping::containsSpecialTags($rawSql)) {
+            return \getSqlFieldEnum(
+                $rawSql,
+                $Proj->project_id,
+                $record,
+                $event_id,
+                $instance,
+                null,
+                null,
+                $Proj->metadata[$field]['form_name']
+            );
+        }
+
+        return \getSqlFieldEnum($rawSql);
+    }
+
     /** ---------------------------------------------------------------------
      *  Save payload / result classification / UI link
      *  ------------------------------------------------------------------ */
