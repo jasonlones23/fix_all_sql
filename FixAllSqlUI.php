@@ -102,23 +102,18 @@ $form = [
     'scope_events'      => $_POST['scope_events'] ?? '',
     'specific_records'  => is_array($_POST['specific_records'] ?? null) ? $_POST['specific_records'] : [],
     'selection_mode'    => $_POST['selection_mode'] ?? ($defaults['selection_mode'] ?: FixAllSql::DEFAULT_SELECTION_MODE),
-    'run_mode'          => $_POST['run_mode'] ?? 'preview',
     'confirm_live_run'  => isset($_POST['confirm_live_run']) ? 1 : 0,
 ];
 
 /**
  * Runtime overrides passed to the module
- *
- * run_mode drives simulate_only:
- * - preview => simulate_only = 1
- * - live    => simulate_only = 0
  */
 $overrides = [
     'scope_instruments' => trim((string)$form['scope_instruments']),
     'scope_events'      => trim((string)$form['scope_events']),
     'specific_records'  => array_values(array_filter(array_map('strval', $form['specific_records']))),
     'selection_mode'    => trim((string)$form['selection_mode']),
-    'simulate_only'     => (($form['run_mode'] ?? 'preview') === 'preview') ? 1 : 0,
+    'simulate_only'     => 0,
 ];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -126,12 +121,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($action === 'discover') {
             $result = $module->discover(PROJECT_ID, $overrides);
         } elseif ($action === 'fix') {
-            $runMode = $form['run_mode'] ?? 'preview';
-
-            if ($runMode !== 'live') {
-                throw new \Exception("Fix SQL Issues requires Live fix mode.");
-            }
-
             if (empty($_POST['confirm_live_run'])) {
                 throw new \Exception("Live fix requires confirmation. Check the confirmation box and try again.");
             }
@@ -295,12 +284,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         color: #666;
     }
 
-    .fixallsql-radio-group label {
-        display: block;
-        font-weight: normal;
-        margin-bottom: 6px;
-    }
-
     @media (max-width: 900px) {
         .fixallsql-field.half,
         .fixallsql-field.third,
@@ -357,8 +340,33 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <span class="fixallsql-help">
                         Optional. Comma-separated event names / unique event names.
                     </span>
+
+                    <div class="fixallsql-help" style="margin-top:10px;">
+                        <strong>Selection mode:</strong>
+                        <ul style="margin:6px 0 0 18px; padding:0;">
+                            <li><strong>keep if valid</strong> — keep the current value if it is one of the SQL return values; otherwise leave unresolved</li>
+                            <li><strong>first</strong> — use the first SQL return value</li>
+                            <li><strong>min</strong> — use the lowest SQL return value</li>
+                            <li><strong>max</strong> — use the highest SQL return value</li>
+                            <li><strong>none</strong> — do not auto-select a value when SQL returns multiple values</li>
+                        </ul>
+                    </div>
                 </div>
-                            
+                
+                <div class="fixallsql-field quarter">
+                    <label for="selection_mode">Selection mode</label>
+                    <select id="selection_mode" name="selection_mode">
+                        <option value="keep_if_valid" <?= $selected($form['selection_mode'], 'keep_if_valid') ?>>keep if valid</option>
+                        <option value="first" <?= $selected($form['selection_mode'], 'first') ?>>first</option>
+                        <option value="min" <?= $selected($form['selection_mode'], 'min') ?>>min</option>
+                        <option value="max" <?= $selected($form['selection_mode'], 'max') ?>>max</option>
+                        <option value="none" <?= $selected($form['selection_mode'], 'none') ?>>none</option>
+                    </select>
+                    <span class="fixallsql-help">
+                        Used when SQL returns multiple possible values.
+                    </span>
+                </div>
+                
                 <div class="fixallsql-field quarter">
                     <label for="specific_records">Specific records</label>
                     <select
@@ -370,63 +378,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         <?= $recordOptionsHtml ?>
                     </select>
                     <span class="fixallsql-help">
-                        Optional. If one or more records are selected, only those records will be processed.
+                        Optional. If one or more records are selected, only those records will be processed. If none are selected, all records will be processed.
                     </span>
                 </div>
-
-                <div class="fixallsql-field quarter">
-                    <label for="selection_mode">Selection mode</label>
-                    <select id="selection_mode" name="selection_mode">
-                        <option value="keep_if_valid" <?= $selected($form['selection_mode'], 'keep_if_valid') ?>>keep_if_valid</option>
-                        <option value="first" <?= $selected($form['selection_mode'], 'first') ?>>first</option>
-                        <option value="min" <?= $selected($form['selection_mode'], 'min') ?>>min</option>
-                        <option value="max" <?= $selected($form['selection_mode'], 'max') ?>>max</option>
-                        <option value="none" <?= $selected($form['selection_mode'], 'none') ?>>none</option>
-                    </select>
-                    <span class="fixallsql-help">
-                        Used when SQL returns multiple possible values.
-                    </span>
-                </div>
-
-                <div class="fixallsql-field quarter">
-                    <label>Run mode</label>
-                    <div class="fixallsql-radio-group">
-                        <label>
-                            <input type="radio" name="run_mode" value="preview" <?= (($form['run_mode'] === 'preview') ? 'checked' : '') ?>>
-                            Preview only (dry-run)
-                        </label>
-                        <label>
-                            <input type="radio" name="run_mode" value="live" <?= (($form['run_mode'] === 'live') ? 'checked' : '') ?>>
-                            Live fix (writes data)
-                        </label>
-                    </div>
-                    <span class="fixallsql-help">
-                        Choose whether to preview discrepancies or run a live update.
-                    </span>
-                </div>
-
+                
                 <div class="fixallsql-field quarter">
                     <label>&nbsp;</label>
-                    <?php if (($form['run_mode'] ?? 'preview') === 'live'): ?>
-                        <label style="font-weight:normal;">
-                            <input type="checkbox" name="confirm_live_run" value="1" <?= $checked($form['confirm_live_run']) ?>>
-                            I understand live fix will write data
-                        </label>
-                        <span class="fixallsql-help">
-                            Required before running a live fix.
-                        </span>
-                    <?php else: ?>
-                        <span class="fixallsql-help">
-                            Live-write confirmation is only required when Live fix is selected.
-                        </span>
-                    <?php endif; ?>
+                    <span class="fixallsql-help">
+                        Confirmation is required only for Fix SQL Issues.
+                    </span>
                 </div>
             </div>
-
+            
             <div class="fixallsql-actions">
                 <button type="submit" name="action" value="discover" class="btn btn-secondary">
                     Discover SQL Issues
                 </button>
+
+                <label style="font-weight:normal; margin:0 6px 0 12px;">
+                    <input type="checkbox" name="confirm_live_run" value="1" <?= $checked($form['confirm_live_run']) ?>>
+                    I understand live fix will write data
+                </label>
+
                 <button type="submit" name="action" value="fix" class="btn btn-danger">
                     Fix SQL Issues
                 </button>
