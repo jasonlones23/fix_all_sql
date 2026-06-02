@@ -31,6 +31,42 @@ $checked = function ($value) {
 };
 
 /**
+ * Record picker HTML
+ *
+ * This tries a couple of common REDCap signatures for
+ * Records::renderRecordListAutocompleteDropdown().
+ *
+ * If neither matches your local REDCap version, it falls back
+ * to a plain text input automatically.
+ */
+$recordPickerHtml = '';
+
+if (method_exists('\Records', 'renderRecordListAutocompleteDropdown')) {
+    try {
+        // Common pattern in some REDCap versions
+        $recordPickerHtml = \Records::renderRecordListAutocompleteDropdown(PROJECT_ID, 'specific_record', $form['specific_record']);
+    } catch (\Throwable $e1) {
+        try {
+            // Alternate pattern in some REDCap versions
+            $recordPickerHtml = \Records::renderRecordListAutocompleteDropdown('specific_record', $form['specific_record']);
+        } catch (\Throwable $e2) {
+            $recordPickerHtml = '';
+        }
+    }
+}
+
+if ($recordPickerHtml === '') {
+    $recordPickerHtml = '
+        <input
+            type="text"
+            id="specific_record"
+            name="specific_record"
+            value="' . $h($form['specific_record']) . '"
+            placeholder="Enter a record ID"
+        >';
+}
+
+/**
  * Defaults from project settings
  *
  * Note:
@@ -50,11 +86,12 @@ $defaults = [
 $form = [
     'scope_instruments' => $_POST['scope_instruments'] ?? '',
     'scope_events'      => $_POST['scope_events'] ?? '',
-    'record_limit'      => $_POST['record_limit'] ?? $defaults['record_limit'],
+    'specific_record'   => $_POST['specific_record'] ?? '',
     'selection_mode'    => $_POST['selection_mode'] ?? ($defaults['selection_mode'] ?: FixAllSql::DEFAULT_SELECTION_MODE),
     'run_mode'          => $_POST['run_mode'] ?? 'preview',
     'confirm_live_run'  => isset($_POST['confirm_live_run']) ? 1 : 0,
 ];
+
 
 /**
  * Runtime overrides passed to the module
@@ -66,7 +103,7 @@ $form = [
 $overrides = [
     'scope_instruments' => trim((string)$form['scope_instruments']),
     'scope_events'      => trim((string)$form['scope_events']),
-    'record_limit'      => trim((string)$form['record_limit']),
+    'specific_record'   => trim((string)$form['specific_record']),
     'selection_mode'    => trim((string)$form['selection_mode']),
     'simulate_only'     => (($form['run_mode'] ?? 'preview') === 'preview') ? 1 : 0,
 ];
@@ -304,20 +341,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         Optional. Comma-separated event names / unique event names.
                     </span>
                 </div>
-
+                
                 <div class="fixallsql-field quarter">
-                    <label for="record_limit">Process N records</label>
-                    <input
-                        type="number"
-                        id="record_limit"
-                        name="record_limit"
-                        min="0"
-                        max="100000"
-                        value="<?= $h($form['record_limit']) ?>"
-                        placeholder="0"
-                    >
+                    <label for="specific_record">Specific record</label>
+                    <?= $recordPickerHtml ?>
                     <span class="fixallsql-help">
-                        0 or blank = process all records in scope. Use a small number for controlled testing.
+                        Optional. If selected, only this record will be processed.
                     </span>
                 </div>
 
