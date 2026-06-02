@@ -298,6 +298,7 @@ class FixAllSql extends AbstractExternalModule
         $configuredEvents = $overrides['scope_events'] ?? $this->getProjectSetting('scope_events');
         $configuredInstruments = $overrides['scope_instruments'] ?? $this->getProjectSetting('scope_instruments');
         $configuredRecordLimit = $overrides['record_limit'] ?? $this->getProjectSetting('record_limit');
+        $configuredSpecificRecord = $overrides['specific_record'] ?? '';
         $configuredSimulate = $overrides['simulate_only'] ?? $this->getProjectSetting('simulate_only');
         $configuredSelection = $overrides['selection_mode'] ?? $this->getProjectSetting('selection_mode');
 
@@ -316,16 +317,19 @@ class FixAllSql extends AbstractExternalModule
         }
         $recordLimit = min($recordLimit, self::MAX_RECORD_LIMIT);
 
+        $specificRecord = trim((string)$configuredSpecificRecord);
+
         $resolvedEventIds = $this->resolveScopedEventIds($Proj, $scopeEvents);
         $validInstruments = $this->resolveScopedInstruments($Proj, $scopeInstruments);
 
         return [
-            'scope_events'       => $scopeEvents,
-            'scope_instruments'  => $validInstruments,
-            'event_ids'          => $resolvedEventIds,
-            'record_limit'       => $recordLimit,
-            'simulate_only'      => !empty($configuredSimulate),
-            'selection_mode'     => $selectionMode,
+            'scope_events'      => $scopeEvents,
+            'scope_instruments' => $validInstruments,
+            'event_ids'         => $resolvedEventIds,
+            'record_limit'      => $recordLimit,
+            'specific_record'   => $specificRecord,
+            'simulate_only'     => !empty($configuredSimulate),
+            'selection_mode'    => $selectionMode,
         ];
     }
 
