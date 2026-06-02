@@ -298,7 +298,7 @@ class FixAllSql extends AbstractExternalModule
         $configuredEvents = $overrides['scope_events'] ?? $this->getProjectSetting('scope_events');
         $configuredInstruments = $overrides['scope_instruments'] ?? $this->getProjectSetting('scope_instruments');
         $configuredRecordLimit = $overrides['record_limit'] ?? $this->getProjectSetting('record_limit');
-        $configuredSpecificRecord = $overrides['specific_record'] ?? '';
+        $configuredSpecificRecords = $overrides['specific_records'] ?? [];
         $configuredSimulate = $overrides['simulate_only'] ?? $this->getProjectSetting('simulate_only');
         $configuredSelection = $overrides['selection_mode'] ?? $this->getProjectSetting('selection_mode');
 
@@ -317,7 +317,9 @@ class FixAllSql extends AbstractExternalModule
         }
         $recordLimit = min($recordLimit, self::MAX_RECORD_LIMIT);
 
-        $specificRecord = trim((string)$configuredSpecificRecord);
+        $specificRecords = is_array($configuredSpecificRecords)
+            ? array_values(array_filter(array_map('strval', $configuredSpecificRecords)))
+            : [];
 
         $resolvedEventIds = $this->resolveScopedEventIds($Proj, $scopeEvents);
         $validInstruments = $this->resolveScopedInstruments($Proj, $scopeInstruments);
@@ -327,7 +329,7 @@ class FixAllSql extends AbstractExternalModule
             'scope_instruments' => $validInstruments,
             'event_ids'         => $resolvedEventIds,
             'record_limit'      => $recordLimit,
-            'specific_record'   => $specificRecord,
+            'specific_records'  => $specificRecords,
             'simulate_only'     => !empty($configuredSimulate),
             'selection_mode'    => $selectionMode,
         ];
@@ -383,7 +385,7 @@ class FixAllSql extends AbstractExternalModule
 
         return array_values(array_unique($matched));
     }
-  
+    
     private function getTargetRecords($project_id, array $options)
     {
         $records = \Records::getRecordList($project_id, null, true);
@@ -393,13 +395,11 @@ class FixAllSql extends AbstractExternalModule
             return [];
         }
 
-        // If a specific record was selected, use only that record
-        $specificRecord = trim((string)($options['specific_record'] ?? ''));
-        if ($specificRecord !== '') {
-            return in_array($specificRecord, $records, true) ? [$specificRecord] : [];
+        $specificRecords = array_map('strval', $options['specific_records'] ?? []);
+        if (!empty($specificRecords)) {
+            return array_values(array_intersect($records, $specificRecords));
         }
 
-        // Fallback to record_limit if no specific record is selected
         $recordLimit = (int)($options['record_limit'] ?? 0);
         if ($recordLimit > 0) {
             return array_slice($records, 0, $recordLimit);
