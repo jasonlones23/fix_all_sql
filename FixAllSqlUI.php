@@ -30,6 +30,20 @@ $checked = function ($value) {
     return !empty($value) ? 'checked' : '';
 };
 
+$recordOptionsHtml = '';
+$allRecords = \Records::getRecordList(PROJECT_ID, null, true);
+$selectedRecords = $_POST['specific_records'] ?? [];
+if (!is_array($selectedRecords)) {
+    $selectedRecords = [$selectedRecords];
+}
+$selectedRecords = array_map('strval', $selectedRecords);
+
+foreach ($allRecords as $record) {
+    $record = (string)$record;
+    $isSelected = in_array($record, $selectedRecords, true) ? 'selected' : '';
+    $recordOptionsHtml .= '<option value="' . $h($record) . '" ' . $isSelected . '>' . $h($record) . '</option>';
+}
+
 /**
  * Record picker HTML
  *
@@ -86,12 +100,11 @@ $defaults = [
 $form = [
     'scope_instruments' => $_POST['scope_instruments'] ?? '',
     'scope_events'      => $_POST['scope_events'] ?? '',
-    'specific_record'   => $_POST['specific_record'] ?? '',
+    'specific_records'  => is_array($_POST['specific_records'] ?? null) ? $_POST['specific_records'] : [],
     'selection_mode'    => $_POST['selection_mode'] ?? ($defaults['selection_mode'] ?: FixAllSql::DEFAULT_SELECTION_MODE),
     'run_mode'          => $_POST['run_mode'] ?? 'preview',
     'confirm_live_run'  => isset($_POST['confirm_live_run']) ? 1 : 0,
 ];
-
 
 /**
  * Runtime overrides passed to the module
@@ -103,7 +116,7 @@ $form = [
 $overrides = [
     'scope_instruments' => trim((string)$form['scope_instruments']),
     'scope_events'      => trim((string)$form['scope_events']),
-    'specific_record'   => trim((string)$form['specific_record']),
+    'specific_records'  => array_values(array_filter(array_map('strval', $form['specific_records']))),
     'selection_mode'    => trim((string)$form['selection_mode']),
     'simulate_only'     => (($form['run_mode'] ?? 'preview') === 'preview') ? 1 : 0,
 ];
@@ -295,6 +308,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             grid-column: span 12;
         }
     }
+
+    .fixallsql-field select[multiple] {
+        min-height: 140px;
+    }
 </style>
 
 <div class="fixallsql-wrap">
@@ -341,12 +358,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         Optional. Comma-separated event names / unique event names.
                     </span>
                 </div>
-                
+                            
                 <div class="fixallsql-field quarter">
-                    <label for="specific_record">Specific record</label>
-                    <?= $recordPickerHtml ?>
+                    <label for="specific_records">Specific records</label>
+                    <select
+                        id="specific_records"
+                        name="specific_records[]"
+                        multiple="multiple"
+                        style="width:100%;"
+                    >
+                        <?= $recordOptionsHtml ?>
+                    </select>
                     <span class="fixallsql-help">
-                        Optional. If selected, only this record will be processed.
+                        Optional. If one or more records are selected, only those records will be processed.
                     </span>
                 </div>
 
@@ -571,5 +595,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <?php endif; ?>
         </div>
     <?php endif; ?>
+    
+    <script>
+    $(function () {
+        if ($.fn.select2) {
+            $('#specific_records').select2({
+                width: '100%',
+                placeholder: 'Select one or more records',
+                allowClear: true
+            });
+        }
+    });
+    </script>
 
 </div>
