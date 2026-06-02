@@ -353,7 +353,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         <option value="none" <?= $selected($form['selection_mode'], 'none') ?>>none</option>
                     </select>
                     <span class="fixallsql-help">
-                        Used when SQL returns multiple possible values.
+                        Used when SQL returns multiple possible values.</br><br>
+                        <strong>Selection mode:</strong>
+                        <ul style="margin:6px 0 0 18px; padding:0;">
+                            <li><strong>keep if valid</strong> — keep the current value if it is one of the SQL return values; otherwise leave unresolved</li>
+                            <li><strong>first</strong> — use the first SQL return value</li>
+                            <li><strong>min</strong> — use the lowest SQL return value</li>
+                            <li><strong>max</strong> — use the highest SQL return value</li>
+                            <li><strong>none</strong> — do not auto-select a value when SQL returns multiple values</li>
+                        </ul>
                     </span>
                 </div>
 
@@ -369,27 +377,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 </div>
 
                 <div class="fixallsql-field half">
-                    <div class="fixallsql-help" style="margin-top:10px;">
-                        <strong>Selection mode:</strong>
-                        <ul style="margin:6px 0 0 18px; padding:0;">
-                            <li><strong>keep if valid</strong> — keep the current value if it is one of the SQL return values; otherwise leave unresolved</li>
-                            <li><strong>first</strong> — use the first SQL return value</li>
-                            <li><strong>min</strong> — use the lowest SQL return value</li>
-                            <li><strong>max</strong> — use the highest SQL return value</li>
-                            <li><strong>none</strong> — do not auto-select a value when SQL returns multiple values</li>
-                        </ul>
-                    </div>
-                </div>           
-
-                <div class="fixallsql-field half">
                     <label style="font-weight:normal; margin:0 6px 0 12px;">
                         <input type="checkbox" name="confirm_live_run" value="1" <?= $checked($form['confirm_live_run']) ?>>
                         I understand 'Fix SQL Issues' will write data
                     </label>
                     <label>&nbsp;</label>
-                    <span class="fixallsql-help">
-                        Confirmation is required for 'Fix SQL Issues.'
-                    </span>
                 </div>
             </div>
         </form>
