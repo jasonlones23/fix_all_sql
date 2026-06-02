@@ -326,35 +326,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <span class="fixallsql-help">
                         Optional. Comma-separated event names / unique event names.
                     </span>
-                
-                    <div class="fixallsql-field quarter">
-                        <label for="specific_records">Specific records</label>
-                        <select
-                            id="specific_records"
-                            name="specific_records[]"
-                            multiple="multiple"
-                            style="width:100%;"
-                        >
-                            <?= $recordOptionsHtml ?>
-                        </select>
-                        <span class="fixallsql-help">
-                            Optional. If one or more records are selected, only those records will be processed. If none are selected, all records will be processed.
-                        </span>
-                    </div>
-
-
-                    <div class="fixallsql-help" style="margin-top:10px;">
-                        <strong>Selection mode:</strong>
-                        <ul style="margin:6px 0 0 18px; padding:0;">
-                            <li><strong>keep if valid</strong> — keep the current value if it is one of the SQL return values; otherwise leave unresolved</li>
-                            <li><strong>first</strong> — use the first SQL return value</li>
-                            <li><strong>min</strong> — use the lowest SQL return value</li>
-                            <li><strong>max</strong> — use the highest SQL return value</li>
-                            <li><strong>none</strong> — do not auto-select a value when SQL returns multiple values</li>
-                        </ul>
-                    </div>
                 </div>
-                
+
+                <div class="fixallsql-field quarter">
+                    <label for="specific_records">Specific records</label>
+                    <select
+                        id="specific_records"
+                        name="specific_records[]"
+                        multiple="multiple"
+                        style="width:100%;"
+                    >
+                        <?= $recordOptionsHtml ?>
+                    </select>
+                    <span class="fixallsql-help">
+                        Optional. If one or more records are selected, only those records will be processed. If none are selected, all records will be processed.
+                    </span>
+                </div>
+
                 <div class="fixallsql-field quarter">
                     <label for="selection_mode">Selection mode</label>
                     <select id="selection_mode" name="selection_mode">
@@ -367,29 +355,44 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <span class="fixallsql-help">
                         Used when SQL returns multiple possible values.
                     </span>
-                </div>                 
+                </div>  
+
+                <div class="fixallsql-field half">
+                    <div class="fixallsql-help" style="margin-top:10px;">
+                        <strong>Selection mode:</strong>
+                        <ul style="margin:6px 0 0 18px; padding:0;">
+                            <li><strong>keep if valid</strong> — keep the current value if it is one of the SQL return values; otherwise leave unresolved</li>
+                            <li><strong>first</strong> — use the first SQL return value</li>
+                            <li><strong>min</strong> — use the lowest SQL return value</li>
+                            <li><strong>max</strong> — use the highest SQL return value</li>
+                            <li><strong>none</strong> — do not auto-select a value when SQL returns multiple values</li>
+                        </ul>
+                    </div>
+                </div>           
             </div>
             
-            <div class="fixallsql-actions">
-                <button type="submit" name="action" value="discover" class="btn btn-secondary">
-                    Discover SQL Issues
-                </button>
+            <div class="fixallsql-field half">
+                <div class="fixallsql-actions">
+                    <button type="submit" name="action" value="discover" class="btn btn-secondary">
+                        Discover SQL Issues
+                    </button>
 
-                <button type="submit" name="action" value="fix" class="btn btn-danger">
-                    Fix SQL Issues
-                </button>
+                    <button type="submit" name="action" value="fix" class="btn btn-danger">
+                        Fix SQL Issues
+                    </button>
+                </div>
+            </div>
 
+            <div class="fixallsql-field half">
                 <label style="font-weight:normal; margin:0 6px 0 12px;">
                     <input type="checkbox" name="confirm_live_run" value="1" <?= $checked($form['confirm_live_run']) ?>>
-                    I understand live fix will write data
+                    I understand 'Fix SQL Issues' will write data
                 </label>
-
-                <div class="fixallsql-field quarter">
-                    <label>&nbsp;</label>
-                    <span class="fixallsql-help">
-                        Confirmation is required only for Fix SQL Issues.
-                    </span>
-                </div>
+            
+                <label>&nbsp;</label>
+                <span class="fixallsql-help">
+                    Confirmation is required for 'Fix SQL Issues.'
+                </span>
             </div>
         </form>
     </div>
