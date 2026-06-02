@@ -315,6 +315,9 @@ class FixAllSql extends AbstractExternalModule
         $resolvedEventIds = $this->resolveScopedEventIds($Proj, $scopeEvents);
         $validInstruments = $this->resolveScopedInstruments($Proj, $scopeInstruments);
 
+        $this->log("DEBUG scope_events raw: " . print_r($scopeEvents, true));
+        $this->log event_ids: "" . print_r($resolvedEventIds, true));
+
         return [
             'scope_events'      => $scopeEvents,
             'scope_instruments' => $validInstruments,
@@ -322,7 +325,7 @@ class FixAllSql extends AbstractExternalModule
             'specific_records'  => $specificRecords,
             'simulate_only'     => !empty($configuredSimulate),
             'selection_mode'    => $selectionMode,
-        ];
+        ];   
     }
 
     private function normalizeCsvList($value)
@@ -345,6 +348,7 @@ class FixAllSql extends AbstractExternalModule
         return array_values(array_intersect($scopeInstruments, $allForms));
     }
 
+    
     private function resolveScopedEventIds($Proj, array $scopeEvents)
     {
         if (!$Proj->longitudinal) {
@@ -355,27 +359,36 @@ class FixAllSql extends AbstractExternalModule
             return array_map('intval', array_keys((array)$Proj->eventInfo));
         }
 
+        $scopeEvents = array_map('strtolower', array_map('trim', $scopeEvents));
         $matched = [];
 
         foreach ($Proj->eventInfo as $event_id => $eventMeta) {
-            $candidates = [
-                (string)($eventMeta['name'] ?? ''),
-                (string)($eventMeta['unique_event_name'] ?? ''),
-                (string)($eventMeta['event_name'] ?? ''),
-                (string)($eventMeta['descrip'] ?? ''),
-            ];
+            $candidates = [];
 
-            foreach ($scopeEvents as $needle) {
-                if (in_array($needle, $candidates, true)) {
-                    $matched[] = (int)$event_id;
-                    break;
-                }
+            if (!empty($eventMeta['unique_event_name'])) {
+                $candidates[] = strtolower(trim($eventMeta['unique_event_name']));
+            }
+
+            if (!empty($eventMeta['event_name'])) {
+                $candidates[] = strtolower(trim($eventMeta['event_name']));
+            }
+
+            if (!empty($eventMeta['name'])) {
+                $candidates[] = strtolower(trim($eventMeta['name']));
+            }
+
+            if (!empty($eventMeta['descrip'])) {
+                $candidates[] = strtolower(trim($eventMeta['descrip']));
+            }
+
+            if (count(array_intersect($scopeEvents, $candidates)) > 0) {
+                $matched[] = (int)$event_id;
             }
         }
 
         return array_values(array_unique($matched));
     }
-    
+
         private function getTargetRecords($project_id, array $options)
     {
         $records = \Records::getRecordList($project_id, null, true);
