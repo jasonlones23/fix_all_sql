@@ -282,6 +282,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     .fixallsql-field select[multiple] {
         min-height: 140px;
     }
+
+    #specific_records + .select2 .select2-selection {
+    min-height: 37px !important;
+    display: flex;
+    align-items: center;
+    }
 </style>
 
 <div class="fixallsql-wrap">
