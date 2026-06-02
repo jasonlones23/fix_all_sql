@@ -78,14 +78,11 @@ if ($recordPickerHtml === '') {
  * Defaults from project settings
  */
 $defaults = [
-    'record_limit'   => (string)$module->getProjectSetting('record_limit'),
     'selection_mode' => (string)$module->getProjectSetting('selection_mode'),
 ];
 
 /**
  * Form values:
- * - posted values if submitted
- * - otherwise project defaults
  */
 $form = [
     'scope_instruments' => $_POST['scope_instruments'] ?? '',
