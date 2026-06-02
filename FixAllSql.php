@@ -81,9 +81,6 @@ class FixAllSql extends AbstractExternalModule
         $this->log("=== Fix All SQL: Fix Start ===");
         $this->log("Effective options: " . print_r($options, true));
 
-        $sqlFields = $this->sqlFields($project_id, $options);
-        $this->log("SQL fields found: " . count($sqlFields));
-
         if (empty($sqlFields)) {
             $this->log("No SQL fields found for this project/scope.");
             $this->log("=== Fix All SQL: Fix End ===");
