@@ -383,20 +383,26 @@ class FixAllSql extends AbstractExternalModule
 
         return array_values(array_unique($matched));
     }
-
+  
     private function getTargetRecords($project_id, array $options)
     {
         $records = \Records::getRecordList($project_id, null, true);
-        $records = array_values($records);
+        $records = array_map('strval', array_values($records));
 
         if (empty($records)) {
             return [];
         }
 
-        $recordLimit = (int)($options['record_limit'] ?? 0);
+        // If a specific record was selected, use only that record
+        $specificRecord = trim((string)($options['specific_record'] ?? ''));
+        if ($specificRecord !== '') {
+            return in_array($specificRecord, $records, true) ? [$specificRecord] : [];
+        }
 
+        // Fallback to record_limit if no specific record is selected
+        $recordLimit = (int)($options['record_limit'] ?? 0);
         if ($recordLimit > 0) {
-            $records = array_slice($records, 0, $recordLimit);
+            return array_slice($records, 0, $recordLimit);
         }
 
         return $records;
