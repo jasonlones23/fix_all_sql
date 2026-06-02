@@ -296,7 +296,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <strong>Error:</strong> <?= $h($error) ?>
         </div>
     <?php endif; ?>
-
+    <br>
     <div class="fixallsql-card">
         <form method="post">
             <div class="fixallsql-grid">
@@ -373,15 +373,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         <button type="submit" name="action" value="fix" class="btn btn-danger">
                             Fix SQL Issues
                         </button>
+                        <label style="font-weight:normal; margin:0 6px 0 12px;">
+                            <input type="checkbox" name="confirm_live_run" value="1" <?= $checked($form['confirm_live_run']) ?>>
+                            I understand 'Fix SQL Issues' will write data
+                        </label>
                     </div>
-                </div>
-
-                <div class="fixallsql-field half">
-                    <label style="font-weight:normal; margin:0 6px 0 12px;">
-                        <input type="checkbox" name="confirm_live_run" value="1" <?= $checked($form['confirm_live_run']) ?>>
-                        I understand 'Fix SQL Issues' will write data
-                    </label>
-                    <label>&nbsp;</label>
                 </div>
             </div>
         </form>
