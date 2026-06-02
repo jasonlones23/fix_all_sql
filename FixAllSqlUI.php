@@ -1,10 +1,7 @@
 <?php
 namespace OSU\FixAllSql;
 
-use ExternalModules\ExternalModules;
-
 /** @var FixAllSql $module */
-$module = ExternalModules::getModuleInstance('fix_all_sql');
 
 $action = $_POST['action'] ?? null;
 $result = null;
@@ -35,13 +32,14 @@ $checked = function ($value) {
 
 /**
  * Defaults from project settings
+ *
+ * Note:
+ * We are no longer using a project-level simulate_only setting as the primary UI control.
+ * Run mode is driven by the page itself.
  */
 $defaults = [
-    'scope_instruments' => (string)$module->getProjectSetting('scope_instruments'),
-    'scope_events'      => (string)$module->getProjectSetting('scope_events'),
-    'record_limit'      => (string)$module->getProjectSetting('record_limit'),
-    'selection_mode'    => (string)$module->getProjectSetting('selection_mode'),
-    'simulate_only'     => !empty($module->getProjectSetting('simulate_only')) ? 1 : 0,
+    'record_limit'   => (string)$module->getProjectSetting('record_limit'),
+    'selection_mode' => (string)$module->getProjectSetting('selection_mode'),
 ];
 
 /**
@@ -50,27 +48,27 @@ $defaults = [
  * - otherwise project defaults
  */
 $form = [
-    'scope_instruments' => $_POST['scope_instruments'] ?? $defaults['scope_instruments'],
-    'scope_events'      => $_POST['scope_events'] ?? $defaults['scope_events'],
+    'scope_instruments' => $_POST['scope_instruments'] ?? '',
+    'scope_events'      => $_POST['scope_events'] ?? '',
     'record_limit'      => $_POST['record_limit'] ?? $defaults['record_limit'],
     'selection_mode'    => $_POST['selection_mode'] ?? ($defaults['selection_mode'] ?: FixAllSql::DEFAULT_SELECTION_MODE),
-    'simulate_only'     => isset($_POST['simulate_only']) ? 1 : $defaults['simulate_only'],
+    'run_mode'          => $_POST['run_mode'] ?? 'preview',
     'confirm_live_run'  => isset($_POST['confirm_live_run']) ? 1 : 0,
 ];
 
 /**
- * Normalize runtime overrides
+ * Runtime overrides passed to the module
  *
- * Note:
- * Hidden input simulate_only=0 is used so the page can override a project default
- * of simulate_only=1 when the checkbox is left unchecked.
+ * run_mode drives simulate_only:
+ * - preview => simulate_only = 1
+ * - live    => simulate_only = 0
  */
 $overrides = [
     'scope_instruments' => trim((string)$form['scope_instruments']),
     'scope_events'      => trim((string)$form['scope_events']),
     'record_limit'      => trim((string)$form['record_limit']),
     'selection_mode'    => trim((string)$form['selection_mode']),
-    'simulate_only'     => !empty($_POST['simulate_only']) ? 1 : 0,
+    'simulate_only'     => (($form['run_mode'] ?? 'preview') === 'preview') ? 1 : 0,
 ];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -78,12 +76,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($action === 'discover') {
             $result = $module->discover(PROJECT_ID, $overrides);
         } elseif ($action === 'fix') {
-            if (empty($_POST['confirm_live_run'])) {
-                throw new \Exception("Live fix requires confirmation. Check the confirmation box and try again.");
+            $runMode = $form['run_mode'] ?? 'preview';
+
+            if ($runMode !== 'live') {
+                throw new \Exception("Fix SQL Issues requires Live fix mode.");
             }
 
-            if (!empty($overrides['simulate_only'])) {
-                throw new \Exception("Dry-run / simulate_only is enabled. Uncheck it before running a live fix.");
+            if (empty($_POST['confirm_live_run'])) {
+                throw new \Exception("Live fix requires confirmation. Check the confirmation box and try again.");
             }
 
             $result = $module->fix(PROJECT_ID, $overrides);
@@ -245,6 +245,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         color: #666;
     }
 
+    .fixallsql-radio-group label {
+        display: block;
+        font-weight: normal;
+        margin-bottom: 6px;
+    }
+
     @media (max-width: 900px) {
         .fixallsql-field.half,
         .fixallsql-field.third,
@@ -265,14 +271,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <?php if ($error): ?>
         <div class="fixallsql-alert fixallsql-alert-error">
             <strong>Error:</strong> <?= $h($error) ?>
-        </div>
-    <?php endif; ?>
-
-    <?php if (!empty($defaults['simulate_only'])): ?>
-        <div class="fixallsql-alert fixallsql-alert-info">
-            <strong>Project default notice:</strong>
-            The project setting <code>simulate_only</code> is currently enabled.
-            You may override it on this page by leaving <strong>Dry-run / simulate only</strong> unchecked for a live fix.
         </div>
     <?php endif; ?>
 
@@ -338,26 +336,37 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 </div>
 
                 <div class="fixallsql-field quarter">
-                    <label>&nbsp;</label>
-                    <input type="hidden" name="simulate_only" value="0">
-                    <label style="font-weight:normal;">
-                        <input type="checkbox" name="simulate_only" value="1" <?= $checked($form['simulate_only']) ?>>
-                        Dry-run / simulate only
-                    </label>
+                    <label>Run mode</label>
+                    <div class="fixallsql-radio-group">
+                        <label>
+                            <input type="radio" name="run_mode" value="preview" <?= (($form['run_mode'] === 'preview') ? 'checked' : '') ?>>
+                            Preview only (dry-run)
+                        </label>
+                        <label>
+                            <input type="radio" name="run_mode" value="live" <?= (($form['run_mode'] === 'live') ? 'checked' : '') ?>>
+                            Live fix (writes data)
+                        </label>
+                    </div>
                     <span class="fixallsql-help">
-                        Safe for preview workflows. Live fix will be blocked while this is checked.
+                        Choose whether to preview discrepancies or run a live update.
                     </span>
                 </div>
 
                 <div class="fixallsql-field quarter">
                     <label>&nbsp;</label>
-                    <label style="font-weight:normal;">
-                        <input type="checkbox" name="confirm_live_run" value="1" <?= $checked($form['confirm_live_run']) ?>>
-                        I understand live fix will write data
-                    </label>
-                    <span class="fixallsql-help">
-                        Required only for the live fix action.
-                    </span>
+                    <?php if (($form['run_mode'] ?? 'preview') === 'live'): ?>
+                        <label style="font-weight:normal;">
+                            <input type="checkbox" name="confirm_live_run" value="1" <?= $checked($form['confirm_live_run']) ?>>
+                            I understand live fix will write data
+                        </label>
+                        <span class="fixallsql-help">
+                            Required before running a live fix.
+                        </span>
+                    <?php else: ?>
+                        <span class="fixallsql-help">
+                            Live-write confirmation is only required when Live fix is selected.
+                        </span>
+                    <?php endif; ?>
                 </div>
             </div>
 
@@ -382,11 +391,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <h4 style="margin-top:0;">Discover Results</h4>
 
             <div class="fixallsql-summary">
-                <span class="fixallsql-badge fixallsql-badge-info">
-                    Records processed: <?= $h($result['records_scanned'] ?? 0) ?>
-                </span>
                 <span class="fixallsql-badge fixallsql-badge-secondary">
                     Total discrepancies found: <?= $h($count) ?>
+                </span>
+                <span class="fixallsql-badge fixallsql-badge-info">
+                    Records processed: <?= $h($result['records_scanned'] ?? 0) ?>
                 </span>
                 <span class="fixallsql-badge fixallsql-badge-info">
                     Rows displayed: <?= $h(count($shown)) ?>
