@@ -46,12 +46,6 @@ foreach ($allRecords as $record) {
 
 /**
  * Record picker HTML
- *
- * This tries a couple of common REDCap signatures for
- * Records::renderRecordListAutocompleteDropdown().
- *
- * If neither matches your local REDCap version, it falls back
- * to a plain text input automatically.
  */
 $recordPickerHtml = '';
 
@@ -82,10 +76,6 @@ if ($recordPickerHtml === '') {
 
 /**
  * Defaults from project settings
- *
- * Note:
- * We are no longer using a project-level simulate_only setting as the primary UI control.
- * Run mode is driven by the page itself.
  */
 $defaults = [
     'record_limit'   => (string)$module->getProjectSetting('record_limit'),
