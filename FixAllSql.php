@@ -290,14 +290,13 @@ class FixAllSql extends AbstractExternalModule
         global $Proj;
         return $Proj;
     }
-
+    
     private function getRunOptions($project_id, array $overrides = [])
     {
         $Proj = $this->project();
 
         $configuredEvents = $overrides['scope_events'] ?? $this->getProjectSetting('scope_events');
         $configuredInstruments = $overrides['scope_instruments'] ?? $this->getProjectSetting('scope_instruments');
-        $configuredRecordLimit = $overrides['record_limit'] ?? $this->getProjectSetting('record_limit');
         $configuredSpecificRecords = $overrides['specific_records'] ?? [];
         $configuredSimulate = $overrides['simulate_only'] ?? $this->getProjectSetting('simulate_only');
         $configuredSelection = $overrides['selection_mode'] ?? $this->getProjectSetting('selection_mode');
@@ -311,12 +310,6 @@ class FixAllSql extends AbstractExternalModule
             $selectionMode = self::DEFAULT_SELECTION_MODE;
         }
 
-        $recordLimit = (int)$configuredRecordLimit;
-        if ($recordLimit < 0) {
-            $recordLimit = self::DEFAULT_RECORD_LIMIT;
-        }
-        $recordLimit = min($recordLimit, self::MAX_RECORD_LIMIT);
-
         $specificRecords = is_array($configuredSpecificRecords)
             ? array_values(array_filter(array_map('strval', $configuredSpecificRecords)))
             : [];
@@ -328,7 +321,6 @@ class FixAllSql extends AbstractExternalModule
             'scope_events'      => $scopeEvents,
             'scope_instruments' => $validInstruments,
             'event_ids'         => $resolvedEventIds,
-            'record_limit'      => $recordLimit,
             'specific_records'  => $specificRecords,
             'simulate_only'     => !empty($configuredSimulate),
             'selection_mode'    => $selectionMode,
@@ -386,7 +378,7 @@ class FixAllSql extends AbstractExternalModule
         return array_values(array_unique($matched));
     }
     
-    private function getTargetRecords($project_id, array $options)
+        private function getTargetRecords($project_id, array $options)
     {
         $records = \Records::getRecordList($project_id, null, true);
         $records = array_map('strval', array_values($records));
@@ -398,11 +390,6 @@ class FixAllSql extends AbstractExternalModule
         $specificRecords = array_map('strval', $options['specific_records'] ?? []);
         if (!empty($specificRecords)) {
             return array_values(array_intersect($records, $specificRecords));
-        }
-
-        $recordLimit = (int)($options['record_limit'] ?? 0);
-        if ($recordLimit > 0) {
-            return array_slice($records, 0, $recordLimit);
         }
 
         return $records;
