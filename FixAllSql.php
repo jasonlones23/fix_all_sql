@@ -286,7 +286,9 @@ class FixAllSql extends AbstractExternalModule
         return $Proj;
     }
     
-    private function getRunOptions($project_id, array $overrides = [])private function getRunOptions($project_id, array $over();
+    private function getRunOptions($project_id, array $overrides = [])
+    {
+        $Proj = $this->project();
 
         $configuredEvents = $overrides['scope_events'] ?? $this->getProjectSetting('scope_events');
         $configuredInstruments = $overrides['scope_instruments'] ?? $this->getProjectSetting('scope_instruments');
