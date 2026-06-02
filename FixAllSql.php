@@ -6,8 +6,6 @@ use ExternalModules\AbstractExternalModule;
 class FixAllSql extends AbstractExternalModule
 {
     const DEFAULT_SELECTION_MODE = 'keep_if_valid';
-    const DEFAULT_RECORD_LIMIT = 0;      // 0 = all
-    const MAX_RECORD_LIMIT = 100000;     // sanity cap
 
     /** @var array */
     private $repeatConfigCache = [];
@@ -50,7 +48,7 @@ class FixAllSql extends AbstractExternalModule
 
         $this->log("Discrepancies found: " . $result['count']);
         if (!empty($result['items'])) {
-            foreach (array_slice($result['items'], 0, 10) as $sample) {
+            foreach ($result['items'] as $sample) {
                 $this->log("Discrepancy sample: " . print_r($sample, true));
             }
         }
@@ -59,7 +57,7 @@ class FixAllSql extends AbstractExternalModule
 
         return [
             'count'           => $result['count'],
-            'sample'          => array_slice($result['items'], 0, 25),
+            'sample'          => $result['items'],
             'records'         => $result['records'],
             'items'           => $result['items'],
             'records_scanned' => count($records),
