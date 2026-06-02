@@ -286,9 +286,7 @@ class FixAllSql extends AbstractExternalModule
         return $Proj;
     }
     
-    private function getRunOptions($project_id, array $overrides = [])
-    {
-        $Proj = $this->project();
+    private function getRunOptions($project_id, array $overrides = [])private function getRunOptions($project_id, array $over();
 
         $configuredEvents = $overrides['scope_events'] ?? $this->getProjectSetting('scope_events');
         $configuredInstruments = $overrides['scope_instruments'] ?? $this->getProjectSetting('scope_instruments');
@@ -313,7 +311,7 @@ class FixAllSql extends AbstractExternalModule
         $validInstruments = $this->resolveScopedInstruments($Proj, $scopeInstruments);
 
         $this->log("DEBUG scope_events raw: " . print_r($scopeEvents, true));
-        $this->log event_ids: "" . print_r($resolvedEventIds, true));
+        $this->log("DEBUG resolved event_ids: " . print_r($resolvedEventIds, true));
 
         return [
             'scope_events'      => $scopeEvents,
@@ -322,7 +320,7 @@ class FixAllSql extends AbstractExternalModule
             'specific_records'  => $specificRecords,
             'simulate_only'     => !empty($configuredSimulate),
             'selection_mode'    => $selectionMode,
-        ];   
+        ];
     }
 
     private function normalizeCsvList($value)
