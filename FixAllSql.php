@@ -405,9 +405,12 @@ class FixAllSql extends AbstractExternalModule
             $form = (string)($meta['form_name'] ?? '');
             $type = strtolower(trim((string)($meta['element_type'] ?? '')));
             $rawSql = trim((string)($meta['element_enum'] ?? ''));
-
-            if (!empty($options['scope_instruments']) && !in_array($form, $options['scope_instruments'], true)) {
-                continue;
+            
+            if (!empty($options['scope'])) {
+                $this->log("DEBUG sqlFields checking field={$field}, form={$form}, scope=" . print_r($options['scope_instruments'], true));
+                if (!in_array($form, $options['scope_instruments'], true)) {
+                    continue;
+                }
             }
 
             // Prefer explicit SQL field type when present.
