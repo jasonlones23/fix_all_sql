@@ -371,17 +371,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     </span>
                 </div>
 
-                <div class="fixallsql-field half">
+                <div class="fixallsql-field half">                    
                     <div class="fixallsql-actions">
                         <button type="submit" name="action" value="discover" class="btn btn-secondary">
                             Discover SQL Issues
                         </button>
+
                         <button type="submit" name="action" value="fix" class="btn btn-danger">
                             Fix SQL Issues
                         </button>
+
                         <label style="font-weight:normal; margin:0 6px 0 12px;">
                             <input type="checkbox" name="confirm_live_run" value="1" <?= $checked($form['confirm_live_run']) ?>>
-                            I understand 'Fix SQL Issues' will write data
+                            I understand live fix will write data
                         </label>
                     </div>
                 </div>
