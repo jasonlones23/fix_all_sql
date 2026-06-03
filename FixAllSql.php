@@ -385,8 +385,8 @@ class FixAllSql extends AbstractExternalModule
 
         return array_values(array_unique($matched));
     }
-
-        private function getTargetRecords($project_id, array $options)
+        
+    private function getTargetRecords($project_id, array $options)
     {
         $records = \Records::getRecordList($project_id, null, true);
         $records = array_map('strval', array_values($records));
