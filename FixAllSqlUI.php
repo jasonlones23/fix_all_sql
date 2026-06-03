@@ -84,8 +84,7 @@ $defaults = [
 /**
  * Form values:
  */
-$form = [
-    'scope_instruments' => $_POST['scope_instruments'] ?? '',
+$form = [$formstruments] ?? '',
     'scope_events'      => $_POST['scope_events'] ?? '',
     'specific_records'  => is_array($_POST['specific_records'] ?? null) ? $_POST['specific_records'] : [],
     'selection_mode'    => $_POST['selection_mode'] ?? ($defaults['selection_mode'] ?: FixAllSql::DEFAULT_SELECTION_MODE),
@@ -102,6 +101,9 @@ $overrides = [
     'selection_mode'    => trim((string)$form['selection_mode']),
     'simulate_only'     => 0,
 ];
+
+error_log("DEBUG UI scope_events POST=" . print_r($_POST['scope_events'] ?? null, true));
+error_log("DEBUG UI scope_events override=" . print_r($overrides['scope_events'] ?? null, true));
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     try {
@@ -319,7 +321,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         Optional. Comma-separated instrument names.
                     </span>
                 </div>
-
+                
                 <div class="fixallsql-field half">
                     <label for="scope_events">Limit to events</label>
                     <input
@@ -327,10 +329,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         id="scope_events"
                         name="scope_events"
                         value="<?= $h($form['scope_events']) ?>"
-                        placeholder="e.g. baseline_arm_1, followup_arm_1"
+                        placeholder="e.g. event_1_arm_1"
                     >
                     <span class="fixallsql-help">
-                        Optional. Comma-separated event names / unique event names.
+                        Optional. Comma-separated unique event names.
                     </span>
                 </div>
 
