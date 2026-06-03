@@ -344,8 +344,7 @@ class FixAllSql extends AbstractExternalModule
         $allForms = array_keys((array)$Proj->forms);
         return array_values(array_intersect($scopeInstruments, $allForms));
     }
-  
-    
+      
     private function resolveScopedEventIds($Proj, array $scopeEvents)
     {
         if (!$Proj->longitudinal) {
@@ -360,26 +359,22 @@ class FixAllSql extends AbstractExternalModule
             return strtolower(trim((string)$v));
         }, $scopeEvents)));
 
-        if (empty($scopeEvents)) {
-            return array_map('intval', array_keys((array)$Proj->eventInfo));
-        }
-
         $matched = [];
+
+        $projectId = (int)$Proj->project_id;
 
         $sql = "
             SELECT em.event_id,
-                LOWER(CONCAT(e.descrip, '_arm_', a.arm_num)) AS unique_event_name
+                LOWER(CONCAT(em.descrip, '_arm_', a.arm_num)) AS unique_event_name
             FROM redcap_events_metadata em
             JOIN redcap_events_arms a
             ON a.arm_id = em.arm_id
-            JOIN redcap_events_metadata e
-            ON e.event_id = em.event_id
-            WHERE a.project_id = ?
+            WHERE a.project_id = {$projectId}
         ";
-        $q = db_query($sql, [$Proj->project_id]);
+        $q = db_query($sql);
 
         while ($q && $row = db_fetch_assoc($q)) {
-            $candidate = trim((string)$row['unique_event_name']);
+            $candidate = strtolower(trim((string)$row['unique_event_name']));
             if ($candidate !== '' && in_array($candidate, $scopeEvents, true)) {
                 $matched[] = (int)$row['event_id'];
             }
@@ -387,7 +382,7 @@ class FixAllSql extends AbstractExternalModule
 
         return array_values(array_unique($matched));
     }
-   
+
     private function getTargetRecords($project_id, array $options)
     {
         $records = \Records::getRecordList($project_id, null, true);
@@ -455,18 +450,20 @@ class FixAllSql extends AbstractExternalModule
 
         return in_array($form, $Proj->eventsForms[$event_id], true);
     }
-
+ 
     private function uniqueEventName($Proj, $event_id)
     {
+        $event_id = (int)$event_id;
+
         $sql = "
             SELECT LOWER(CONCAT(em.descrip, '_arm_', a.arm_num)) AS unique_event_name
             FROM redcap_events_metadata em
             JOIN redcap_events_arms a
             ON a.arm_id = em.arm_id
-            WHERE em.event_id = ?
+            WHERE em.event_id = {$event_id}
             LIMIT 1
         ";
-        $q = db_query($sql, [$event_id]);
+        $q = db_query($sql);
 
         if ($q && db_num_rows($q) > 0) {
             return db_result($q, 0, 'unique_event_name');
