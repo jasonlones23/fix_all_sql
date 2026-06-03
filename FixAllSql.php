@@ -345,6 +345,7 @@ class FixAllSql extends AbstractExternalModule
         return array_values(array_intersect($scopeInstruments, $allForms));
     }
   
+    
     private function resolveScopedEventIds($Proj, array $scopeEvents)
     {
         if (!$Proj->longitudinal) {
@@ -355,39 +356,32 @@ class FixAllSql extends AbstractExternalModule
             return array_map('intval', array_keys((array)$Proj->eventInfo));
         }
 
-        $scopeEvents = array_map(function ($v) {
+        $scopeEvents = array_values(array_filter(array_map(function ($v) {
             return strtolower(trim((string)$v));
-        }, $scopeEvents);
+        }, $scopeEvents)));
+
+        if (empty($scopeEvents)) {
+            return array_map('intval', array_keys((array)$Proj->eventInfo));
+        }
 
         $matched = [];
 
-        foreach ($Proj->eventInfo as $event_id => $eventMeta) {
-            $candidates = [];
+        $sql = "
+            SELECT em.event_id,
+                LOWER(CONCAT(e.descrip, '_arm_', a.arm_num)) AS unique_event_name
+            FROM redcap_events_metadata em
+            JOIN redcap_events_arms a
+            ON a.arm_id = em.arm_id
+            JOIN redcap_events_metadata e
+            ON e.event_id = em.event_id
+            WHERE a.project_id = ?
+        ";
+        $q = db_query($sql, [$Proj->project_id]);
 
-            // Most likely unique event name key in your build
-            if (!empty($eventMeta['name_ext'])) {
-                $candidates[] = strtolower(trim((string)$eventMeta['name_ext']));
-            }
-
-            // Fallback keys
-            if (!empty($eventMeta['unique_event_name'])) {
-                $candidates[] = strtolower(trim((string)$eventMeta['unique_event_name']));
-            }
-
-            if (!empty($eventMeta['event_name'])) {
-                $candidates[] = strtolower(trim((string)$eventMeta['event_name']));
-            }
-
-            if (!empty($eventMeta['name'])) {
-                $candidates[] = strtolower(trim((string)$eventMeta['name']));
-            }
-
-            if (!empty($eventMeta['descrip'])) {
-                $candidates[] = strtolower(trim((string)$eventMeta['descrip']));
-            }
-
-            if (count(array_intersect($scopeEvents, $candidates)) > 0) {
-                $matched[] = (int)$event_id;
+        while ($q && $row = db_fetch_assoc($q)) {
+            $candidate = trim((string)$row['unique_event_name']);
+            if ($candidate !== '' && in_array($candidate, $scopeEvents, true)) {
+                $matched[] = (int)$row['event_id'];
             }
         }
 
@@ -464,10 +458,18 @@ class FixAllSql extends AbstractExternalModule
 
     private function uniqueEventName($Proj, $event_id)
     {
-        foreach (['name', 'unique_event_name', 'event_name'] as $key) {
-            if (!empty($Proj->eventInfo[$event_id][$key])) {
-                return $Proj->eventInfo[$event_id][$key];
-            }
+        $sql = "
+            SELECT LOWER(CONCAT(em.descrip, '_arm_', a.arm_num)) AS unique_event_name
+            FROM redcap_events_metadata em
+            JOIN redcap_events_arms a
+            ON a.arm_id = em.arm_id
+            WHERE em.event_id = ?
+            LIMIT 1
+        ";
+        $q = db_query($sql, [$event_id]);
+
+        if ($q && db_num_rows($q) > 0) {
+            return db_result($q, 0, 'unique_event_name');
         }
 
         throw new \Exception("Unable to resolve unique event name for event_id {$event_id}");
@@ -833,9 +835,10 @@ class FixAllSql extends AbstractExternalModule
             $Proj->table_pk => $record,
             $field          => $value,
         ];
-
+   
         if ($Proj->longitudinal && $event_id) {
             $row['redcap_event_name'] = $this->uniqueEventName($Proj, $event_id);
+            $this->log("DEBUG save redcap_event_name for event_id {$event_id}: " . $row['redcap_event_name']);
         }
 
         $instance = (int)($instance ?: 1);
