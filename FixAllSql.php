@@ -344,7 +344,7 @@ class FixAllSql extends AbstractExternalModule
         $allForms = array_keys((array)$Proj->forms);
         return array_values(array_intersect($scopeInstruments, $allForms));
     }
-    
+        
     private function resolveScopedEventIds($Proj, array $scopeEvents)
     {
         if (!$Proj->longitudinal) {
@@ -364,19 +364,12 @@ class FixAllSql extends AbstractExternalModule
         foreach ($Proj->eventInfo as $event_id => $eventMeta) {
             $candidates = [];
 
-            // Try direct metadata keys if present
-            foreach (['unique_event_name', 'event_name', 'name', 'descrip'] as $key) {
+            foreach (['name_ext', 'unique_event_name', 'event_name', 'name', 'descrip'] as $key) {
                 if (!empty($eventMeta[$key])) {
                     $candidates[] = strtolower(trim((string)$eventMeta[$key]));
                 }
             }
 
-            // Build unique event name from arm + event name if available
-            if (!empty($eventMeta['name_ext'])) {
-                $candidates[] = strtolower(trim((string)$eventMeta['name_ext']));
-            }
-
-            // Match any candidate
             if (count(array_intersect($scopeEvents, $candidates)) > 0) {
                 $matched[] = (int)$event_id;
             }
