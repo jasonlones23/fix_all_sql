@@ -361,22 +361,14 @@ class FixAllSql extends AbstractExternalModule
 
         $matched = [];
 
-        $projectId = (int)$Proj->project_id;
+        // Returns [event_id => unique_event_name]
+        $eventNames = \REDCap::getEventNames(true, false);
 
-        $sql = "
-            SELECT em.event_id,
-                LOWER(CONCAT(em.descrip, '_arm_', a.arm_num)) AS unique_event_name
-            FROM redcap_events_metadata em
-            JOIN redcap_events_arms a
-            ON a.arm_id = em.arm_id
-            WHERE a.project_id = {$projectId}
-        ";
-        $q = db_query($sql);
+        foreach ($eventNames as $event_id => $uniqueEventName) {
+            $candidate = strtolower(trim((string)$uniqueEventName));
 
-        while ($q && $row = db_fetch_assoc($q)) {
-            $candidate = strtolower(trim((string)$row['unique_event_name']));
             if ($candidate !== '' && in_array($candidate, $scopeEvents, true)) {
-                $matched[] = (int)$row['event_id'];
+                $matched[] = (int)$event_id;
             }
         }
 
@@ -455,18 +447,10 @@ class FixAllSql extends AbstractExternalModule
     {
         $event_id = (int)$event_id;
 
-        $sql = "
-            SELECT LOWER(CONCAT(em.descrip, '_arm_', a.arm_num)) AS unique_event_name
-            FROM redcap_events_metadata em
-            JOIN redcap_events_arms a
-            ON a.arm_id = em.arm_id
-            WHERE em.event_id = {$event_id}
-            LIMIT 1
-        ";
-        $q = db_query($sql);
+        $eventNames = \REDCap::getEventNames(true, false, $event_id);
 
-        if ($q && db_num_rows($q) > 0) {
-            return db_result($q, 0, 'unique_event_name');
+        if (!empty($eventNames[$event_id])) {
+            return (string)$eventNames[$event_id];
         }
 
         throw new \Exception("Unable to resolve unique event name for event_id {$event_id}");
