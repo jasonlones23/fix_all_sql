@@ -344,7 +344,7 @@ class FixAllSql extends AbstractExternalModule
         $allForms = array_keys((array)$Proj->forms);
         return array_values(array_intersect($scopeInstruments, $allForms));
     }
-        
+  
     private function resolveScopedEventIds($Proj, array $scopeEvents)
     {
         if (!$Proj->longitudinal) {
@@ -364,10 +364,26 @@ class FixAllSql extends AbstractExternalModule
         foreach ($Proj->eventInfo as $event_id => $eventMeta) {
             $candidates = [];
 
-            foreach (['name_ext', 'unique_event_name', 'event_name', 'name', 'descrip'] as $key) {
-                if (!empty($eventMeta[$key])) {
-                    $candidates[] = strtolower(trim((string)$eventMeta[$key]));
-                }
+            // Most likely unique event name key in your build
+            if (!empty($eventMeta['name_ext'])) {
+                $candidates[] = strtolower(trim((string)$eventMeta['name_ext']));
+            }
+
+            // Fallback keys
+            if (!empty($eventMeta['unique_event_name'])) {
+                $candidates[] = strtolower(trim((string)$eventMeta['unique_event_name']));
+            }
+
+            if (!empty($eventMeta['event_name'])) {
+                $candidates[] = strtolower(trim((string)$eventMeta['event_name']));
+            }
+
+            if (!empty($eventMeta['name'])) {
+                $candidates[] = strtolower(trim((string)$eventMeta['name']));
+            }
+
+            if (!empty($eventMeta['descrip'])) {
+                $candidates[] = strtolower(trim((string)$eventMeta['descrip']));
             }
 
             if (count(array_intersect($scopeEvents, $candidates)) > 0) {
@@ -377,7 +393,7 @@ class FixAllSql extends AbstractExternalModule
 
         return array_values(array_unique($matched));
     }
-        
+   
     private function getTargetRecords($project_id, array $options)
     {
         $records = \Records::getRecordList($project_id, null, true);
