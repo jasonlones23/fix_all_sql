@@ -84,7 +84,8 @@ $defaults = [
 /**
  * Form values:
  */
-$form = [$formstruments] ?? '',
+$form = [
+    'scope_instruments' => $_POST['scope_instruments'] ?? '',
     'scope_events'      => $_POST['scope_events'] ?? '',
     'specific_records'  => is_array($_POST['specific_records'] ?? null) ? $_POST['specific_records'] : [],
     'selection_mode'    => $_POST['selection_mode'] ?? ($defaults['selection_mode'] ?: FixAllSql::DEFAULT_SELECTION_MODE),
