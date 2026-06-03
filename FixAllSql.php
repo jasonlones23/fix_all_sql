@@ -344,7 +344,6 @@ class FixAllSql extends AbstractExternalModule
         $allForms = array_keys((array)$Proj->forms);
         return array_values(array_intersect($scopeInstruments, $allForms));
     }
-
     
     private function resolveScopedEventIds($Proj, array $scopeEvents)
     {
@@ -356,28 +355,28 @@ class FixAllSql extends AbstractExternalModule
             return array_map('intval', array_keys((array)$Proj->eventInfo));
         }
 
-        $scopeEvents = array_map('strtolower', array_map('trim', $scopeEvents));
+        $scopeEvents = array_map(function ($v) {
+            return strtolower(trim((string)$v));
+        }, $scopeEvents);
+
         $matched = [];
 
         foreach ($Proj->eventInfo as $event_id => $eventMeta) {
             $candidates = [];
 
-            if (!empty($eventMeta['unique_event_name'])) {
-                $candidates[] = strtolower(trim($eventMeta['unique_event_name']));
+            // Try direct metadata keys if present
+            foreach (['unique_event_name', 'event_name', 'name', 'descrip'] as $key) {
+                if (!empty($eventMeta[$key])) {
+                    $candidates[] = strtolower(trim((string)$eventMeta[$key]));
+                }
             }
 
-            if (!empty($eventMeta['event_name'])) {
-                $candidates[] = strtolower(trim($eventMeta['event_name']));
+            // Build unique event name from arm + event name if available
+            if (!empty($eventMeta['name_ext'])) {
+                $candidates[] = strtolower(trim((string)$eventMeta['name_ext']));
             }
 
-            if (!empty($eventMeta['name'])) {
-                $candidates[] = strtolower(trim($eventMeta['name']));
-            }
-
-            if (!empty($eventMeta['descrip'])) {
-                $candidates[] = strtolower(trim($eventMeta['descrip']));
-            }
-
+            // Match any candidate
             if (count(array_intersect($scopeEvents, $candidates)) > 0) {
                 $matched[] = (int)$event_id;
             }
