@@ -402,20 +402,18 @@ class FixAllSql extends AbstractExternalModule
         $fields = [];
 
         foreach ($Proj->metadata as $field => $meta) {
-            $form = (string)($meta['form_name'] ?? '');
+            $] ?? '');
             $type = strtolower(trim((string)($meta['element_type'] ?? '')));
             $rawSql = trim((string)($meta['element_enum'] ?? ''));
-            
-            if (!empty($options['scope'])) {
-                $this->log("DEBUG sqlFields checking field={$field}, form={$form}, scope=" . print_r($options['scope_instruments'], true));
+
+            if (!empty($options['scope_instruments'])) {
+                $this->log("DEBUG sqlFields field={$field}, form={$form}, scope=" . print_r($options['scope_instruments'], true));
                 if (!in_array($form, $options['scope_instruments'], true)) {
                     continue;
                 }
             }
 
-            // Prefer explicit SQL field type when present.
             if ($type !== 'sql') {
-                // Fallback for environments where type is inconsistent but enum is raw SQL.
                 if ($rawSql === '' || stripos($rawSql, 'select') !== 0) {
                     continue;
                 }
@@ -429,6 +427,8 @@ class FixAllSql extends AbstractExternalModule
                 'raw_sql' => $rawSql,
             ];
         }
+
+        $this->log("DEBUG sqlFields final count=" . count($fields));
 
         return $fields;
     }
