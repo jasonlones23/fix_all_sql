@@ -334,15 +334,32 @@ class FixAllSql extends AbstractExternalModule
 
         return array_values(array_unique($parts));
     }
-
+    
     private function resolveScopedInstruments($Proj, array $scopeInstruments)
     {
         if (empty($scopeInstruments)) {
             return [];
         }
 
-        $allForms = array_keys((array)$Proj->forms);
-        return array_values(array_intersect($scopeInstruments, $allForms));
+        $scopeInstruments = array_values(array_filter(array_map(function ($v) {
+            return strtolower(trim((string)$v));
+        }, $scopeInstruments)));
+
+        $instrumentNames = \REDCap::getInstrumentNames();
+
+        $map = [];
+        foreach ((array)$instrumentNames as $instrumentKey => $instrumentLabel) {
+            $map[strtolower((string)$instrumentKey)] = (string)$instrumentKey;
+        }
+
+        $resolved = [];
+        foreach ($scopeInstruments as $entered) {
+            if (isset($map[$entered])) {
+                $resolved[] = $map[$entered];
+            }
+        }
+
+        return array_values(array_unique($resolved));
     }
       
     private function resolveScopedEventIds($Proj, array $scopeEvents)
