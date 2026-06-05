@@ -186,7 +186,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     .fixallsql-help {
         display: block;
         margin-top: 5px;
-        color: #666;
+        color: #333;
         font-size: 12px;
     }
 
