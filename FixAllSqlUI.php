@@ -103,9 +103,6 @@ $overrides = [
     'simulate_only'     => 0,
 ];
 
-error_log("DEBUG UI scope_events POST=" . print_r($_POST['scope_events'] ?? null, true));
-error_log("DEBUG UI scope_events override=" . print_r($overrides['scope_events'] ?? null, true));
-
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     try {
         if ($action === 'discover') {
