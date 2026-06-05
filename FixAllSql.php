@@ -32,6 +32,7 @@ class FixAllSql extends AbstractExternalModule
         if (empty($sqlFields)) {
             $this->log("No SQL fields found for this project/scope.");
             $this->log("=== Fix All SQL: Discover End ===");
+
             return [
                 'count'           => 0,
                 'sample'          => [],
@@ -48,7 +49,7 @@ class FixAllSql extends AbstractExternalModule
 
         $this->log("Discrepancies found: " . $result['count']);
         if (!empty($result['items'])) {
-            foreach ($result['items'] as $sample) {
+            foreach (array_slice($result['items'], 0, 10) as $sample) {
                 $this->log("Discrepancy sample: " . print_r($sample, true));
             }
         }
@@ -81,9 +82,13 @@ class FixAllSql extends AbstractExternalModule
         $this->log("=== Fix All SQL: Fix Start ===");
         $this->log("Effective options: " . print_r($options, true));
 
+        $sqlFields = $this->sqlFields($project_id, $options);
+        $this->log("SQL fields found: " . count($sqlFields));
+
         if (empty($sqlFields)) {
             $this->log("No SQL fields found for this project/scope.");
             $this->log("=== Fix All SQL: Fix End ===");
+
             return [
                 'records_scanned' => 0,
                 'attempted'       => 0,
@@ -115,6 +120,7 @@ class FixAllSql extends AbstractExternalModule
         if (empty($discovered['items'])) {
             $this->log("Nothing to fix.");
             $this->log("=== Fix All SQL: Fix End ===");
+
             return $report;
         }
 
@@ -123,7 +129,6 @@ class FixAllSql extends AbstractExternalModule
         $Locking->findLockedWholeRecord($project_id, $discovered['records']);
 
         foreach ($discovered['items'] as $item) {
-            // Only process rows that discovery explicitly marked as fixable
             if (($item['status'] ?? '') !== 'fixable') {
                 $report['unchanged']++;
                 $report['details'][] = [
@@ -140,9 +145,9 @@ class FixAllSql extends AbstractExternalModule
 
             $report['attempted']++;
 
-            $record           = $item['record'];
-            $field            = $item['field'];
-            $form             = $item['form'];
+            $record           = (string)$item['record'];
+            $field            = (string)$item['field'];
+            $form             = (string)$item['form'];
             $event_id         = (int)$item['event_id'];
             $instance         = (int)$item['instance'];
             $repeatInstrument = (string)$item['repeat_instrument'];
@@ -199,12 +204,6 @@ class FixAllSql extends AbstractExternalModule
                 json_encode([$payloadRow]),
                 'overwrite'
             );
-
-            $this->log("DEBUG save payload: " . json_encode($payloadRow));
-            $this->log("DEBUG save result: " . print_r($result, true));
-
-            $afterSave = $this->getCurrentValue($project_id, $record, $field, $event_id, $instance);
-            $this->log("DEBUG value immediately after save for record={$record}, field={$field}, event_id={$event_id}, instance={$instance}: " . var_export($afterSave, true));
 
             $classification = $this->classifySaveResult($result);
 
@@ -285,15 +284,15 @@ class FixAllSql extends AbstractExternalModule
         global $Proj;
         return $Proj;
     }
-    
+
     private function getRunOptions($project_id, array $overrides = [])
     {
         $Proj = $this->project();
 
-        $configuredEvents = $overrides['scope_events'] ?? $this->getProjectSetting('scope_events');
-        $configuredInstruments = $overrides['scope_instruments'] ?? $this->getProjectSetting('scope_instruments');
+        $configuredEvents = $overrides['scope_events'] ?? '';
+        $configuredInstruments = $overrides['scope_instruments'] ?? '';
         $configuredSpecificRecords = $overrides['specific_records'] ?? [];
-        $configuredSimulate = $overrides['simulate_only'] ?? $this->getProjectSetting('simulate_only');
+        $configuredSimulate = $overrides['simulate_only'] ?? 0;
         $configuredSelection = $overrides['selection_mode'] ?? $this->getProjectSetting('selection_mode');
 
         $scopeEvents = $this->normalizeCsvList($configuredEvents);
@@ -311,9 +310,6 @@ class FixAllSql extends AbstractExternalModule
 
         $resolvedEventIds = $this->resolveScopedEventIds($Proj, $scopeEvents);
         $validInstruments = $this->resolveScopedInstruments($Proj, $scopeInstruments);
-
-        $this->log("DEBUG scope_events raw: " . print_r($scopeEvents, true));
-        $this->log("DEBUG resolved event_ids: " . print_r($resolvedEventIds, true));
 
         return [
             'scope_events'      => $scopeEvents,
@@ -334,7 +330,7 @@ class FixAllSql extends AbstractExternalModule
 
         return array_values(array_unique($parts));
     }
-    
+
     private function resolveScopedInstruments($Proj, array $scopeInstruments)
     {
         if (empty($scopeInstruments)) {
@@ -345,7 +341,6 @@ class FixAllSql extends AbstractExternalModule
             return strtolower(trim((string)$v));
         }, $scopeInstruments)));
 
-        // Returns [unique_instrument_name => label]
         $instrumentNames = \REDCap::getInstrumentNames();
 
         $map = [];
@@ -362,7 +357,7 @@ class FixAllSql extends AbstractExternalModule
 
         return array_values(array_unique($resolved));
     }
-      
+
     private function resolveScopedEventIds($Proj, array $scopeEvents)
     {
         if (!$Proj->longitudinal) {
@@ -378,13 +373,10 @@ class FixAllSql extends AbstractExternalModule
         }, $scopeEvents)));
 
         $matched = [];
-
-        // Returns [event_id => unique_event_name]
         $eventNames = \REDCap::getEventNames(true, false);
 
-        foreach ($eventNames as $event_id => $uniqueEventName) {
+        foreach ((array)$eventNames as $event_id => $uniqueEventName) {
             $candidate = strtolower(trim((string)$uniqueEventName));
-
             if ($candidate !== '' && in_array($candidate, $scopeEvents, true)) {
                 $matched[] = (int)$event_id;
             }
@@ -420,15 +412,12 @@ class FixAllSql extends AbstractExternalModule
         $fields = [];
 
         foreach ($Proj->metadata as $field => $meta) {
-            $] ?? '');
+            $form = (string)($meta['form_name'] ?? '');
             $type = strtolower(trim((string)($meta['element_type'] ?? '')));
             $rawSql = trim((string)($meta['element_enum'] ?? ''));
 
-            if (!empty($options['scope_instruments'])) {
-                $this->log("DEBUG sqlFields field={$field}, form={$form}, scope=" . print_r($options['scope_instruments'], true));
-                if (!in_array($form, $options['scope_instruments'], true)) {
-                    continue;
-                }
+            if (!empty($options['scope_instruments']) && !in_array($form, $options['scope_instruments'], true)) {
+                continue;
             }
 
             if ($type !== 'sql') {
@@ -446,8 +435,6 @@ class FixAllSql extends AbstractExternalModule
             ];
         }
 
-        $this->log("DEBUG sqlFields final count=" . count($fields));
-
         return $fields;
     }
 
@@ -463,11 +450,10 @@ class FixAllSql extends AbstractExternalModule
 
         return in_array($form, $Proj->eventsForms[$event_id], true);
     }
- 
+
     private function uniqueEventName($Proj, $event_id)
     {
         $event_id = (int)$event_id;
-
         $eventNames = \REDCap::getEventNames(true, false, $event_id);
 
         if (!empty($eventNames[$event_id])) {
@@ -489,17 +475,18 @@ class FixAllSql extends AbstractExternalModule
             return $this->repeatConfigCache[$cacheKey];
         }
 
+        $event_id = (int)$event_id;
         $sql = "
             SELECT form_name
             FROM redcap_events_repeat
-            WHERE event_id = ?
+            WHERE event_id = {$event_id}
         ";
-        $q = db_query($sql, [$event_id]);
+        $q = db_query($sql);
 
         $config = [
             'is_repeating'      => false,
             'repeat_instrument' => '',
-            'repeat_type'       => 'none', // none | event | instrument
+            'repeat_type'       => 'none',
         ];
 
         if ($q) {
@@ -527,6 +514,7 @@ class FixAllSql extends AbstractExternalModule
         }
 
         $this->repeatConfigCache[$cacheKey] = $config;
+
         return $config;
     }
 
@@ -545,6 +533,7 @@ class FixAllSql extends AbstractExternalModule
         }
 
         $this->formFieldsCache[$form] = $fields;
+
         return $fields;
     }
 
@@ -562,24 +551,25 @@ class FixAllSql extends AbstractExternalModule
             return [1];
         }
 
-        $placeholders = implode(',', array_fill(0, count($formFields), '?'));
+        $project_id = (int)$project_id;
+        $event_id = (int)$event_id;
+        $recordEscaped = db_escape($record);
 
-        $params = array_merge(
-            [$project_id, $record, $event_id],
-            $formFields
-        );
+        $fieldList = array_map(function ($field) {
+            return "'" . db_escape($field) . "'";
+        }, $formFields);
 
         $sql = "
             SELECT DISTINCT instance
             FROM redcap_data
-            WHERE project_id = ?
-              AND record = ?
-              AND event_id = ?
-              AND field_name IN ($placeholders)
+            WHERE project_id = {$project_id}
+              AND record = '{$recordEscaped}'
+              AND event_id = {$event_id}
+              AND field_name IN (" . implode(',', $fieldList) . ")
             ORDER BY instance
         ";
 
-        $q = db_query($sql, $params);
+        $q = db_query($sql);
         $instances = [];
 
         if ($q) {
@@ -622,22 +612,37 @@ class FixAllSql extends AbstractExternalModule
             return null;
         }
 
-        // Repeating context
         if ($instance > 1) {
             return $data[$record][$event_id][$instance][$field] ?? null;
         }
 
-        // Non-repeating context
         if (isset($data[$record][$event_id][$field])) {
             return $data[$record][$event_id][$field];
         }
 
-        // Some structures may still expose instance 1
         if (isset($data[$record][$event_id][1][$field])) {
             return $data[$record][$event_id][1][$field];
         }
 
         return null;
+    }
+
+    private function sqlEnumForContext($Proj, $field, $rawSql, $record, $event_id, $instance)
+    {
+        if (\Piping::containsSpecialTags($rawSql)) {
+            return \getSqlFieldEnum(
+                $rawSql,
+                $Proj->project_id,
+                $record,
+                $event_id,
+                $instance,
+                null,
+                null,
+                $Proj->metadata[$field]['form_name']
+            );
+        }
+
+        return \getSqlFieldEnum($rawSql);
     }
 
     private function resolveExpectedValue(array $parsed, $selectionMode, $current = null)
@@ -716,8 +721,6 @@ class FixAllSql extends AbstractExternalModule
         $recordsSeen = [];
 
         $eventIds = $options['event_ids'];
-
-        $this->log("Discover target records: " . count($records));
 
         foreach ($records as $record) {
             $recordsSeen[] = $record;
@@ -809,24 +812,6 @@ class FixAllSql extends AbstractExternalModule
         ];
     }
 
-    private function sqlEnumForContext($Proj, $field, $rawSql, $record, $event_id, $instance)
-    {
-        if (\Piping::containsSpecialTags($rawSql)) {
-            return \getSqlFieldEnum(
-                $rawSql,
-                $Proj->project_id,
-                $record,
-                $event_id,
-                $instance,
-                null,
-                null,
-                $Proj->metadata[$field]['form_name']
-            );
-        }
-
-        return \getSqlFieldEnum($rawSql);
-    }
-
     /** ---------------------------------------------------------------------
      *  Save payload / result classification / UI link
      *  ------------------------------------------------------------------ */
@@ -837,10 +822,9 @@ class FixAllSql extends AbstractExternalModule
             $Proj->table_pk => $record,
             $field          => $value,
         ];
-   
+
         if ($Proj->longitudinal && $event_id) {
             $row['redcap_event_name'] = $this->uniqueEventName($Proj, $event_id);
-            $this->log("DEBUG save redcap_event_name for event_id {$event_id}: " . $row['redcap_event_name']);
         }
 
         $instance = (int)($instance ?: 1);
@@ -849,7 +833,6 @@ class FixAllSql extends AbstractExternalModule
             $row['redcap_repeat_instrument'] = $repeatInstrument;
             $row['redcap_repeat_instance'] = $instance;
         } elseif ($instance > 1) {
-            // Repeating event: blank instrument + instance.
             $row['redcap_repeat_instrument'] = '';
             $row['redcap_repeat_instance'] = $instance;
         }
@@ -881,6 +864,7 @@ class FixAllSql extends AbstractExternalModule
             'validation',
             'invalid value',
             'out of range',
+            'not considered valid',
         ];
 
         foreach ($manualIndicators as $indicator) {
