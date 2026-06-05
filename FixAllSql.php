@@ -334,7 +334,7 @@ class FixAllSql extends AbstractExternalModule
 
         return array_values(array_unique($parts));
     }
-            
+        
     private function resolveScopedInstruments($Proj, array $scopeInstruments)
     {
         if (empty($scopeInstruments)) {
