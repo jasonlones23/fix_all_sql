@@ -334,7 +334,7 @@ class FixAllSql extends AbstractExternalModule
 
         return array_values(array_unique($parts));
     }
-        
+    
     private function resolveScopedInstruments($Proj, array $scopeInstruments)
     {
         if (empty($scopeInstruments)) {
@@ -345,6 +345,7 @@ class FixAllSql extends AbstractExternalModule
             return strtolower(trim((string)$v));
         }, $scopeInstruments)));
 
+        // Returns [unique_instrument_name => label]
         $instrumentNames = \REDCap::getInstrumentNames();
 
         $map = [];
