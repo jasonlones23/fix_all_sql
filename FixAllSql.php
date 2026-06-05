@@ -454,7 +454,8 @@ class FixAllSql extends AbstractExternalModule
     private function uniqueEventName($Proj, $event_id)
     {
         $event_id = (int)$event_id;
-        $eventNames = \REDCap::getEventNames(true, false, $event_id);
+
+        $eventNames = \REDCap::getEventNames(true, false);
 
         if (!empty($eventNames[$event_id])) {
             return (string)$eventNames[$event_id];
