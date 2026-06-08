@@ -365,6 +365,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 </div>
 
                 <div class="fixallsql-field half">
+                    <label for="selection_mode">Selection mode</label>
+                    <select id="selection_mode" name="selection_mode">
+                        <option value="keep_if_valid" <?= $selected($form['selection_mode'], 'keep_if_valid') ?>>keep if valid</option>
+                        <option value="first" <?= $selected($form['selection_mode'], 'first') ?>>first</option>
+                        <option value="min" <?= $selected($form['selection_mode'], 'min') ?>>min</option>
+                        <option value="max" <?= $selected($form['selection_mode'], 'max') ?>>max</option>
+                        <option value="none" <?= $selected($form['selection_mode'], 'none') ?>>none</option>
+                    </select>
+                    <span class="fixallsql-help">
+                        Used when SQL returns multiple possible values.</br><br>
+                        <strong>Selection mode:</strong>
+                        <ul style="margin:6px 0 0 18px; padding:0;">
+                            <li><strong>keep if valid</strong> — keep the current value if it is one of the SQL return values; otherwise leave unresolved</li>
+                            <li><strong>first</strong> — use the first SQL return value</li>
+                            <li><strong>min</strong> — use the lowest SQL return value</li>
+                            <li><strong>max</strong> — use the highest SQL return value</li>
+                            <li><strong>none</strong> — do not auto-select a value when SQL returns multiple values</li>
+                        </ul>
+                    </span>
+                </div>
+
+                <div class="fixallsql-field half">
                     <label for="record_limit">Record limit (when none selected)</label>
                     <input
                         type="number"
@@ -377,24 +399,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         Controls how many records are processed AND displayed when no specific records are selected. Use 0 for no limit.
                     </span>
                 </div>
-
-                <div class="fixallsql-field half">                    
-                    <div class="fixallsql-actions">
-                        <button type="submit" name="action" value="discover" class="btn btn-secondary">
-                            Discover SQL Issues
-                        </button>
-
-                        <button type="submit" name="action" value="fix" class="btn btn-danger">
-                            Fix SQL Issues
-                        </button>
-
-                        <label style="font-weight:normal; margin:0 6px 0 12px;">
-                            <input type="checkbox" name="confirm_live_run" value="1" <?= $checked($form['confirm_live_run']) ?>>
-                            I understand live fix will write data
-                        </label>
-                    </div>
-                </div>
-                
+             
                 <div class="fixallsql-field half">
                     <label for="selection_mode">Selection mode</label>
                     <select id="selection_mode" name="selection_mode">
@@ -415,7 +420,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             <li><strong>none</strong> — do not auto-select a value when SQL returns multiple values</li>
                         </ul>
                     </span>
-                </div>               
+                </div>
+
+                <div></div>
+
+                <div class="fixallsql-field half">                    
+                    <div class="fixallsql-actions">
+                        <button type="submit" name="action" value="discover" class="btn btn-secondary">
+                            Discover SQL Issues
+                        </button>
+
+                        <button type="submit" name="action" value="fix" class="btn btn-danger">
+                            Fix SQL Issues
+                        </button>
+
+                        <label style="font-weight:normal; margin:0 6px 0 12px;">
+                            <input type="checkbox" name="confirm_live_run" value="1" <?= $checked($form['confirm_live_run']) ?>>
+                            I understand live fix will write data
+                        </label>
+                    </div>
+                </div>
             </div>
         </form>
     </div>
