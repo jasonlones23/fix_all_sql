@@ -7,7 +7,10 @@ $action = $_POST['action'] ?? null;
 $result = null;
 $error  = null;
 
-$displayLimit = 250;
+$displayLimit = (int)($_POST['record_limit'] ?? 1000);
+if ($displayLimit <= 0) {
+    $displayLimit = 1000; // fallback default
+}
 
 /**
  * HTML escape helper
@@ -358,6 +361,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     </select>
                     <span class="fixallsql-help">
                         Optional. If one or more records are selected, only those records will be processed. If none are selected, all records will be processed.
+                    </span>
+                </div>
+
+                <div class="fixallsql-field half">
+                    <label for="record_limit">Record limit (when none selected)</label>
+                    <input
+                        type="number"
+                        id="record_limit"
+                        name="record_limit"
+                        value="<?= $h($_POST['record_limit'] ?? '1000') ?>"
+                        min="0"
+                    >                    
+                    <span class="fixallsql-help">
+                        Controls how many records are processed AND displayed when no specific records are selected. Use 0 for no limit.
                     </span>
                 </div>
 
