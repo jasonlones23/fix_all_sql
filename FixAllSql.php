@@ -56,6 +56,18 @@ class FixAllSql extends AbstractExternalModule
 
         $this->log("=== Fix All SQL: Discover End ===");
 
+        error_log("DEBUG total records BEFORE limit: " . count($records));
+        error_log("DEBUG specific records count: " . count($specificRecords));
+
+        $limit = (int)($options['record_limit'] ?? 0);
+        error_log("DEBUG record_limit value: " . $limit);
+
+        if ($limit > 0) {
+            $limited = array_slice($records, 0, $limit);
+            error_log("DEBUG records AFTER limit: " . count($limited));
+            return $limited;
+        }
+        
         return [
             'count'           => $result['count'],
             'sample'          => $result['items'],
