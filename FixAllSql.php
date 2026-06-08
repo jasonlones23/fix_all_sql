@@ -67,7 +67,7 @@ class FixAllSql extends AbstractExternalModule
             error_log("DEBUG records AFTER limit: " . count($limited));
             return $limited;
         }
-        
+
         return [
             'count'           => $result['count'],
             'sample'          => $result['items'],
@@ -296,7 +296,7 @@ class FixAllSql extends AbstractExternalModule
         global $Proj;
         return $Proj;
     }
-
+    
     private function getRunOptions($project_id, array $overrides = [])
     {
         $Proj = $this->project();
@@ -306,6 +306,7 @@ class FixAllSql extends AbstractExternalModule
         $configuredSpecificRecords = $overrides['specific_records'] ?? [];
         $configuredSimulate = $overrides['simulate_only'] ?? 0;
         $configuredSelection = $overrides['selection_mode'] ?? $this->getProjectSetting('selection_mode');
+        $configuredRecordLimit = (int)($overrides['record_limit'] ?? 0);
 
         $scopeEvents = $this->normalizeCsvList($configuredEvents);
         $scopeInstruments = $this->normalizeCsvList($configuredInstruments);
@@ -330,6 +331,7 @@ class FixAllSql extends AbstractExternalModule
             'specific_records'  => $specificRecords,
             'simulate_only'     => !empty($configuredSimulate),
             'selection_mode'    => $selectionMode,
+            'record_limit'      => max(0, $configuredRecordLimit),
         ];
     }
 
