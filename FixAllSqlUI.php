@@ -373,6 +373,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         <option value="max" <?= $selected($form['selection_mode'], 'max') ?>>max</option>
                         <option value="none" <?= $selected($form['selection_mode'], 'none') ?>>none</option>
                     </select>
+                    <span class="fixallsql-help">
+                        Used when SQL returns multiple possible values.
+                    </span>
                 </div>
 
                 <div class="fixallsql-field half">
@@ -390,9 +393,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 </div>
 
                 <div class="fixallsql-field half">
-                    <span class="fixallsql-help">
-                        Used when SQL returns multiple possible values.</br><br>
-                        <strong>Selection mode:</strong>
+                    <strong>Selection mode:</strong>
                         <ul style="margin:6px 0 0 18px; padding:0;">
                             <li><strong>keep if valid</strong> — keep the current value if it is one of the SQL return values; otherwise leave unresolved</li>
                             <li><strong>first</strong> — use the first SQL return value</li>
