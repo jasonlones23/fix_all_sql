@@ -92,7 +92,8 @@ $form = [
     'scope_events'      => $_POST['scope_events'] ?? '',
     'specific_records'  => is_array($_POST['specific_records'] ?? null) ? $_POST['specific_records'] : [],
     'selection_mode'    => $_POST['selection_mode'] ?? ($defaults['selection_mode'] ?: FixAllSql::DEFAULT_SELECTION_MODE),
-    'confirm_live_run'  => isset($_POST['confirm_live_run']) ? 1 : 0,
+    'confirm_live_run'  => isset($_POST['confirm_live_run']) ? 1 : 0, 
+    'record_limit' => $_POST['record_limit'] ?? '1000',
 ];
 
 /**
@@ -104,6 +105,7 @@ $overrides = [
     'specific_records'  => array_values(array_filter(array_map('strval', $form['specific_records']))),
     'selection_mode'    => trim((string)$form['selection_mode']),
     'simulate_only'     => 0,
+    'record_limit'      => (int)($form['record_limit'] ?? 1000),
 ];
 
 $selected_records = $_POST['selected_records'] ?? [];
