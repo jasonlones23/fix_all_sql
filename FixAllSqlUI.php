@@ -377,6 +377,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         Controls how many records are processed AND displayed when no specific records are selected. Use 0 for no limit.
                     </span>
                 </div>
+
+                <div></div>
              
                 <div class="fixallsql-field half">
                     <label for="selection_mode">Selection mode</label>
@@ -399,8 +401,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         </ul>
                     </span>
                 </div>
-
-                <div></div>
 
                 <div class="fixallsql-field half">                    
                     <div class="fixallsql-actions">
