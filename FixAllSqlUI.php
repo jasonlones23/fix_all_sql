@@ -389,7 +389,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     </span>
                 </div>
 
-                <div>
+                <div class="fixallsql-field half">
                     <span class="fixallsql-help">
                         Used when SQL returns multiple possible values.</br><br>
                         <strong>Selection mode:</strong>
@@ -597,8 +597,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <?php endif; ?>
     <script>
     $(function () {
-
-        // ✅ Keep Select2
         if ($.fn.select2) {
             $('#specific_records').select2({
                 width: '100%',
@@ -607,12 +605,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             });
         }
 
-        // ✅ Select all toggle
         $(document).on('change', '#select-all-records', function () {
             $('.fix-record-checkbox').prop('checked', $(this).is(':checked'));
         });
 
-        // ✅ Inject selected records on Fix
         $('form').on('submit', function () {
 
             const action = $(document.activeElement).val();
@@ -635,9 +631,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     })
                     .appendTo('form');
             });
-
         });
-
     });
     </script>
 </div>
