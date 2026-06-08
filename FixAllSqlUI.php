@@ -103,6 +103,18 @@ $overrides = [
     'simulate_only'     => 0,
 ];
 
+$selected_records = $_POST['selected_records'] ?? [];
+
+if (!is_array($selected_records)) {
+    $selected_records = [$selected_records];
+}
+
+$selected_records = array_values(array_filter(array_map('strval', $selected_records)));
+
+if (!empty($selected_records)) {
+    $overrides['specific_records'] = $selected_records;
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     try {
         if ($action === 'discover') {
@@ -425,6 +437,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <table class="fixallsql-table">
                         <thead>
                             <tr>
+                                <th><input type="checkbox" id="select-all-records"></th>
                                 <th>Record</th>
                                 <th>Event ID</th>
                                 <th>Instance</th>
@@ -442,12 +455,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                 <?php
                                     $statusClass = '';
                                     $status = (string)($row['status'] ?? '');
+
                                     if ($status === 'unresolved') {
                                         $statusClass = 'fixallsql-status-unresolved';
                                     }
+
+                                    $record = $row['record'] ?? '';
                                 ?>
-                                <tr>
-                                    <td><?= $h($row['record'] ?? '') ?></td>
+                                <tr data-record="<?= $h($record) ?>">
+                                    <td>
+                                        <input
+                                            type="checkbox"
+                                            class="fix-record-checkbox"
+                                            value="<?= $h($record) ?>"
+                                        >
+                                    </td>
+                                    <td><?= $h($record) ?></td>
                                     <td><?= $h($row['event_id'] ?? '') ?></td>
                                     <td><?= $h($row['instance'] ?? '') ?></td>
                                     <td><?= $h($row['repeat_instrument'] ?? '') ?></td>
@@ -552,9 +575,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <?php endif; ?>
         </div>
     <?php endif; ?>
-    
     <script>
     $(function () {
+
+        // ✅ Keep Select2
         if ($.fn.select2) {
             $('#specific_records').select2({
                 width: '100%',
@@ -562,7 +586,38 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 allowClear: true
             });
         }
+
+        // ✅ Select all toggle
+        $(document).on('change', '#select-all-records', function () {
+            $('.fix-record-checkbox').prop('checked', $(this).is(':checked'));
+        });
+
+        // ✅ Inject selected records on Fix
+        $('form').on('submit', function () {
+
+            const action = $(document.activeElement).val();
+            if (action !== 'fix') return;
+
+            const selected = [];
+
+            $('.fix-record-checkbox:checked').each(function () {
+                selected.push($(this).val());
+            });
+
+            $('input[name="selected_records[]"]').remove();
+
+            selected.forEach(function (val) {
+                $('<input>')
+                    .attr({
+                        type: 'hidden',
+                        name: 'selected_records[]',
+                        value: val
+                    })
+                    .appendTo('form');
+            });
+
+        });
+
     });
     </script>
-
 </div>
