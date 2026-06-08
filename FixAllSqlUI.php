@@ -378,6 +378,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     </span>
                 </div>
 
+                <div class="fixallsql-field half">                    
+                    <div class="fixallsql-actions">
+                        <button type="submit" name="action" value="discover" class="btn btn-secondary">
+                            Discover SQL Issues
+                        </button>
+
+                        <button type="submit" name="action" value="fix" class="btn btn-danger">
+                            Fix SQL Issues
+                        </button>
+
+                        <label style="font-weight:normal; margin:0 6px 0 12px;">
+                            <input type="checkbox" name="confirm_live_run" value="1" <?= $checked($form['confirm_live_run']) ?>>
+                            I understand live fix will write data
+                        </label>
+                    </div>
+                </div>
+                
                 <div class="fixallsql-field half">
                     <label for="selection_mode">Selection mode</label>
                     <select id="selection_mode" name="selection_mode">
@@ -398,24 +415,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             <li><strong>none</strong> — do not auto-select a value when SQL returns multiple values</li>
                         </ul>
                     </span>
-                </div>
-
-                <div class="fixallsql-field half">                    
-                    <div class="fixallsql-actions">
-                        <button type="submit" name="action" value="discover" class="btn btn-secondary">
-                            Discover SQL Issues
-                        </button>
-
-                        <button type="submit" name="action" value="fix" class="btn btn-danger">
-                            Fix SQL Issues
-                        </button>
-
-                        <label style="font-weight:normal; margin:0 6px 0 12px;">
-                            <input type="checkbox" name="confirm_live_run" value="1" <?= $checked($form['confirm_live_run']) ?>>
-                            I understand live fix will write data
-                        </label>
-                    </div>
-                </div>
+                </div>               
             </div>
         </form>
     </div>
