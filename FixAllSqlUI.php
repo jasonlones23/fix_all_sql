@@ -365,22 +365,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 </div>
 
                 <div class="fixallsql-field half">
-                    <label for="record_limit">Record limit (when none selected)</label>
-                    <input
-                        type="number"
-                        id="record_limit"
-                        name="record_limit"
-                        value="<?= $h($_POST['record_limit'] ?? '1000') ?>"
-                        min="0"
-                    >                    
-                    <span class="fixallsql-help">
-                        Controls how many records are processed AND displayed when no specific records are selected. Use 0 for no limit.
-                    </span>
-                </div>
-
-                <div></div>
-             
-                <div class="fixallsql-field half">
                     <label for="selection_mode">Selection mode</label>
                     <select id="selection_mode" name="selection_mode">
                         <option value="keep_if_valid" <?= $selected($form['selection_mode'], 'keep_if_valid') ?>>keep if valid</option>
@@ -402,6 +386,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     </span>
                 </div>
 
+                <div class="fixallsql-field half">
+                    <label for="record_limit">Record limit (when none selected)</label>
+                    <input
+                        type="number"
+                        id="record_limit"
+                        name="record_limit"
+                        value="<?= $h($_POST['record_limit'] ?? '1000') ?>"
+                        min="0"
+                    >                    
+                    <span class="fixallsql-help">
+                        Controls how many records are processed AND displayed when no specific records are selected. Use 0 for no limit.
+                    </span>
+                </div>
+
+                <div><span></span></div>       
+                
                 <div class="fixallsql-field half">                    
                     <div class="fixallsql-actions">
                         <button type="submit" name="action" value="discover" class="btn btn-secondary">
