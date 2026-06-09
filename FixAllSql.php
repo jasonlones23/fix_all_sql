@@ -171,11 +171,16 @@ class FixAllSql extends AbstractExternalModule
                 ];
                 continue;
             }
-
+            
             $current = $this->getCurrentValue($project_id, $record, $field, $event_id, $instance);
             $current = ($current === null) ? '' : (string)$current;
 
-            if ($current === $expected) {
+            // ✅ Normalize comparison (same as discover)
+            $currentNorm  = trim((string)$current);
+            $expectedNorm = trim((string)$expected);
+
+            // ✅ Skip write if already correct
+            if ($currentNorm === $expectedNorm) {
                 $report['unchanged']++;
                 $report['details'][] = [
                     'record'            => $record,
