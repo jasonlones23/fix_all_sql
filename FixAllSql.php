@@ -858,7 +858,9 @@ class FixAllSql extends AbstractExternalModule
                             ];
                             continue;
                         }
-                    
+
+                        $expected = (string)$resolved['value'];
+
                         $currentNorm  = trim((string)$current);
                         $expectedNorm = trim((string)$expected);
 
