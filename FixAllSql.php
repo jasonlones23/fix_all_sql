@@ -784,7 +784,17 @@ class FixAllSql extends AbstractExternalModule
                         $this->log("raw_sql: " . $sf['raw_sql']);
                         $this->log("isSingleValueSqlQuery: " . ($this->isSingleValueSqlQuery($sf['raw_sql']) ? 'true' : 'false'));
                         $this->log("enum: " . print_r($enum, true));
-                                            
+                        
+                        // Collapse duplicate comma-separated values like "A, A"
+                        if (strpos($enum, ',') !== false) {
+                            $parts = array_map('trim', explode(',', $enum));
+                            $unique = array_values(array_unique($parts));
+
+                            if (count($unique) === 1) {
+                                $enum = $unique[0];
+                            }
+                        }
+
                         if ($this->isSingleValueSqlQuery($sf['raw_sql'])) {
 
                             $parsed = \parseEnum($enum);
@@ -846,10 +856,11 @@ class FixAllSql extends AbstractExternalModule
                             ];
                             continue;
                         }
+                    
+                        $currentNorm  = trim((string)$current);
+                        $expectedNorm = trim((string)$expected);
 
-                        $expected = (string)$resolved['value'];
-
-                        if ($current !== $expected) {
+                        if ($currentNorm !== $expectedNorm) {
                             $items[] = [
                                 'record'            => $record,
                                 'event_id'          => $event_id,
