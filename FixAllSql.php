@@ -192,6 +192,28 @@ class FixAllSql extends AbstractExternalModule
                 ];
                 continue;
             }
+            
+            $fieldMeta = $Proj->metadata[$field] ?? [];
+            $hasChoices = !empty($fieldMeta['element_enum'] ?? '');
+
+            if ($hasChoices) {
+                $report['manual']++;
+
+                $report['details'][] = [
+                    'record'            => $record,
+                    'event_id'          => $event_id,
+                    'instance'          => $instance,
+                    'repeat_instrument' => $repeatInstrument,
+                    'field'             => $field,
+                    'current'           => $current,
+                    'expected'          => $expected,
+                    'status'            => 'manual',
+                    'reason'            => 'field has choices; cannot auto-save raw value',
+                    'link'              => $this->buildRecordLink($project_id, $record, $form, $field, $event_id, $instance),
+                ];
+
+                continue;
+            }
 
             $payloadRow = $this->buildSavePayloadRow(
                 $Proj,
