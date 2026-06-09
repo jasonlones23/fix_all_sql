@@ -794,23 +794,13 @@ class FixAllSql extends AbstractExternalModule
                                 $enum = $unique[0];
                             }
                         }
-
+                        
                         if ($this->isSingleValueSqlQuery($sf['raw_sql'])) {
-
                             $parsed = \parseEnum($enum);
 
                             if (is_array($parsed) && !empty($parsed)) {
-                                $values = array_values(
-                                    array_unique(
-                                        array_map('strval', array_keys($parsed))
-                                    )
-                                );
-
-                                if (count($values) === 1) {
-                                    $singleValue = $values[0];
-                                } else {
-                                    $singleValue = trim((string)$enum);
-                                }
+                                $values = array_values(array_unique(array_map('strval', array_keys($parsed))));
+                                $singleValue = $values[0] ?? trim((string)$enum);
                             } else {
                                 $singleValue = trim((string)$enum);
                             }
@@ -824,9 +814,7 @@ class FixAllSql extends AbstractExternalModule
                                 'value'  => $singleValue,
                                 'reason' => 'single_value_query',
                             ];
-
                         } else {
-
                             $parsed = \parseEnum($enum);
 
                             if (!is_array($parsed) || empty($parsed)) {
