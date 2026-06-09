@@ -782,9 +782,10 @@ class FixAllSql extends AbstractExternalModule
                         }
                         
                         if ($this->isSingleValueSqlQuery($sf['raw_sql'])) {
-                            $singleValue = $this->normalizeSingleValueResult($enum);
 
-                            if ($singleValue === null) {
+                            $singleValue = trim((string)$enum);
+
+                            if ($singleValue === '') {
                                 continue;
                             }
 
@@ -793,7 +794,9 @@ class FixAllSql extends AbstractExternalModule
                                 'value'  => $singleValue,
                                 'reason' => 'single_value_query',
                             ];
+
                         } else {
+
                             $parsed = \parseEnum($enum);
                             if (!is_array($parsed) || empty($parsed)) {
                                 continue;
