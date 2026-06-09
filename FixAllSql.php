@@ -784,13 +784,23 @@ class FixAllSql extends AbstractExternalModule
                         $this->log("raw_sql: " . $sf['raw_sql']);
                         $this->log("isSingleValueSqlQuery: " . ($this->isSingleValueSqlQuery($sf['raw_sql']) ? 'true' : 'false'));
                         $this->log("enum: " . print_r($enum, true));
-                                                
+                                            
                         if ($this->isSingleValueSqlQuery($sf['raw_sql'])) {
 
                             $parsed = \parseEnum($enum);
 
-                            if (is_array($parsed) && count($parsed) === 1) {
-                                $singleValue = (string)array_key_first($parsed);
+                            if (is_array($parsed) && !empty($parsed)) {
+                                $values = array_values(
+                                    array_unique(
+                                        array_map('strval', array_keys($parsed))
+                                    )
+                                );
+
+                                if (count($values) === 1) {
+                                    $singleValue = $values[0];
+                                } else {
+                                    $singleValue = trim((string)$enum);
+                                }
                             } else {
                                 $singleValue = trim((string)$enum);
                             }
@@ -808,6 +818,7 @@ class FixAllSql extends AbstractExternalModule
                         } else {
 
                             $parsed = \parseEnum($enum);
+
                             if (!is_array($parsed) || empty($parsed)) {
                                 continue;
                             }
