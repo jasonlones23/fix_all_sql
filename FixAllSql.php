@@ -796,6 +796,7 @@ class FixAllSql extends AbstractExternalModule
                         $this->log("raw_sql: " . $sf['raw_sql']);
                         $this->log("isSingleValueSqlQuery: " . ($this->isSingleValueSqlQuery($sf['raw_sql']) ? 'true' : 'false'));
                         $this->log("enum: " . print_r($enum, true));
+                        $this->log($field . " enum: " . $Proj->metadata[$field]['element_enum']);
                         
                         // Collapse duplicate comma-separated values like "A, A"
                         if (strpos($enum, ',') !== false) {
