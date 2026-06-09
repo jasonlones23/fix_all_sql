@@ -802,7 +802,7 @@ class FixAllSql extends AbstractExternalModule
                                 $values = array_values(array_unique(array_map('strval', array_keys($parsed))));
                                 $singleValue = $values[0] ?? trim((string)$enum);
                             } else {
-                                $singleValue = trim((string)$enum);
+                                $singleValue = array_key_first($parsed) ?? trim((string)$enum);
                             }
 
                             if ($singleValue === '') {
