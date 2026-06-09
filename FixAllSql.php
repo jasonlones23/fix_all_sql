@@ -717,6 +717,27 @@ class FixAllSql extends AbstractExternalModule
         }
     }
 
+    private function isSingleValueSqlQuery($sql)
+    {
+        $sql = (string)$sql;
+
+        return preg_match('/\bLIMIT\s+1\b/i', $sql)
+            || preg_match('/\bMAX\s*\(/i', $sql)
+            || preg_match('/\bMIN\s*\(/i', $sql)
+            || preg_match('/\bCOUNT\s*\(/i', $sql);
+    }
+
+    private function normalizeSingleValueResult($value)
+    {
+        if ($value === null || $value === false) {
+            return null;
+        }
+
+        $value = trim((string)$value);
+
+        return ($value === '') ? null : $value;
+    }
+
     /** ---------------------------------------------------------------------
      *  Discovery engine
      *  ------------------------------------------------------------------ */
@@ -759,17 +780,31 @@ class FixAllSql extends AbstractExternalModule
                         if ($enum === null || $enum === false || trim((string)$enum) === '') {
                             continue;
                         }
+                        
+                        if ($this->isSingleValueSqlQuery($sf['raw_sql'])) {
+                            $singleValue = $this->normalizeSingleValueResult($enum);
 
-                        $parsed = \parseEnum($enum);
-                        if (!is_array($parsed) || empty($parsed)) {
-                            continue;
+                            if ($singleValue === null) {
+                                continue;
+                            }
+
+                            $resolved = [
+                                'ok'     => true,
+                                'value'  => $singleValue,
+                                'reason' => 'single_value_query',
+                            ];
+                        } else {
+                            $parsed = \parseEnum($enum);
+                            if (!is_array($parsed) || empty($parsed)) {
+                                continue;
+                            }
+
+                            $resolved = $this->resolveExpectedValue(
+                                $parsed,
+                                $options['selection_mode'],
+                                $current
+                            );
                         }
-
-                        $resolved = $this->resolveExpectedValue(
-                            $parsed,
-                            $options['selection_mode'],
-                            $current
-                        );
 
                         if (empty($resolved['ok'])) {
                             $items[] = [
