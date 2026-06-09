@@ -716,15 +716,15 @@ class FixAllSql extends AbstractExternalModule
                 ];
         }
     }
-
+    
     private function isSingleValueSqlQuery($sql)
     {
-        $sql = (string)$sql;
+        $sql = strtoupper((string)$sql);
 
-        return preg_match('/\bLIMIT\s+1\b/i', $sql)
-            || preg_match('/\bMAX\s*\(/i', $sql)
-            || preg_match('/\bMIN\s*\(/i', $sql)
-            || preg_match('/\bCOUNT\s*\(/i', $sql);
+        return strpos($sql, 'LIMIT 1') !== false
+            || strpos($sql, 'MAX(') !== false
+            || strpos($sql, 'MIN(') !== false
+            || strpos($sql, 'COUNT(') !== false;
     }
 
     private function normalizeSingleValueResult($value)
@@ -780,6 +780,10 @@ class FixAllSql extends AbstractExternalModule
                         if ($enum === null || $enum === false || trim((string)$enum) === '') {
                             continue;
                         }
+                        
+                        $this->log("raw_sql: " . $sf['raw_sql']);
+                        $this->log("isSingleValueSqlQuery: " . ($this->isSingleValueSqlQuery($sf['raw_sql']) ? 'true' : 'false'));
+                        $this->log("enum: " . print_r($enum, true));
                         
                         if ($this->isSingleValueSqlQuery($sf['raw_sql'])) {
 
