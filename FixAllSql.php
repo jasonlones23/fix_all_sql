@@ -840,6 +840,8 @@ class FixAllSql extends AbstractExternalModule
                             );
                         }
 
+                        $expected = (string)$resolved['value'];
+                        
                         if (empty($resolved['ok'])) {
                             $items[] = [
                                 'record'            => $record,
