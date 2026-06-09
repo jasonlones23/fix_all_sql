@@ -197,7 +197,7 @@ class FixAllSql extends AbstractExternalModule
                 $repeatInstrument,
                 $instance
             );
-
+                        
             $result = \REDCap::saveData(
                 $project_id,
                 'json',
@@ -207,7 +207,14 @@ class FixAllSql extends AbstractExternalModule
 
             $classification = $this->classifySaveResult($result);
 
-            if ($classification['status'] === 'ok') {
+            // Re-read the value after save and trust the persisted value
+            $after = $this->getCurrentValue($project_id, $record, $field, $event_id, $instance);
+            $after = ($after === null) ? '' : (string)$after;
+
+            $afterNorm    = trim((string)$after);
+            $expectedNorm = trim((string)$expected);
+
+            if ($afterNorm === $expectedNorm) {
                 $report['fixed']++;
                 $report['details'][] = [
                     'record'            => $record,
