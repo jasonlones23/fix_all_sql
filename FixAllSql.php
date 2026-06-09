@@ -202,7 +202,29 @@ class FixAllSql extends AbstractExternalModule
                 $repeatInstrument,
                 $instance
             );
-                        
+            
+            $fieldMeta = $Proj->metadata[$field] ?? [];
+            $hasChoices = !empty($fieldMeta['element_enum'] ?? '');
+
+            if ($hasChoices) {
+                $report['manual']++;
+
+                $report['details'][] = [
+                    'record'            => $record,
+                    'event_id'          => $event_id,
+                    'instance'          => $instance,
+                    'repeat_instrument' => $repeatInstrument,
+                    'field'             => $field,
+                    'current'           => $current,
+                    'expected'          => $expected,
+                    'status'            => 'manual',
+                    'reason'            => 'categorical field cannot accept raw value',
+                    'link'              => $this->buildRecordLink($project_id, $record, $form, $field, $event_id, $instance),
+                ];
+
+                continue;
+            }
+
             $result = \REDCap::saveData(
                 $project_id,
                 'json',
