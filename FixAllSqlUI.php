@@ -485,15 +485,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                                     $record = $row['record'] ?? '';
                                 ?>
-                                <tr data-record="<?= $h($record) ?>">
-                                    <td>
-                                        <input
-                                            type="checkbox"
-                                            class="fix-record-checkbox"
+                                <tr data-record="<?= $h($record) ?>">                                    
+                                    <?php
                                             $value = $row['record'] . '|' .
                                                     $row['event_id'] . '|' .
                                                     ($row['instance'] ?? 1) . '|' .
                                                     $row['field'];
+                                        ?>
+                                        <input
+                                            type="checkbox"
+                                            class="fix-record-checkbox"
+                                            value="<?= $h($value) ?>"
                                         >
                                     </td>
                                     <td><?= $h($record) ?></td>
