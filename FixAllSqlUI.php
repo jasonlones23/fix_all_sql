@@ -606,6 +606,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <?php endif; ?>
     <script>
     $(function () {
+        console.log('FixAllSql JS loaded');
         if ($.fn.select2) {
             $('#specific_records').select2({
                 width: '100%',
