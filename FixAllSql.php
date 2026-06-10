@@ -229,7 +229,6 @@ class FixAllSql extends AbstractExternalModule
                 'json',
                 json_encode([$payloadRow]),
                 'overwrite',
-                'bypassValidationCheck'
             );
 
             $classification = $this->classifySaveResult($result);
