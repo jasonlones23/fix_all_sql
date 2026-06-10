@@ -202,6 +202,18 @@ class FixAllSql extends AbstractExternalModule
                 $repeatInstrument,
                 $instance
             );
+                        
+            $submittedValue = (string)$expected;
+
+            $this->log("FIX DEBUG START");
+            $this->log("FIELD: " . $field);
+            $this->log("RECORD: " . $record);
+            $this->log("EVENT_ID: " . $event_id);
+            $this->log("INSTANCE: " . $instance);
+            $this->log("EXPECTED/SUBMITTED: " . var_export($submittedValue, true));
+            $this->log("CURRENT: " . var_export($current, true));
+            $this->log("PAYLOAD_ROW: " . print_r($payloadRow, true));
+            $this->log("FIX DEBUG END");
          
             $result = \REDCap::saveData(
                 $project_id,
