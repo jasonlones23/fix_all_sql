@@ -203,7 +203,7 @@ class FixAllSql extends AbstractExternalModule
                 $instance
             );
                         
-            $field = 'creation_time_hist';
+            $field = 'production_time_hist';
 
             $sql = $Proj->metadata[$field]['element_enum'];
 
