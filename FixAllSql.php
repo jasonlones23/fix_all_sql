@@ -203,30 +203,6 @@ class FixAllSql extends AbstractExternalModule
                 $instance
             );
             
-            $fieldMeta = $Proj->metadata[$field] ?? null;
-            $fieldMetaexpected . "] len=" . strlen($expected));
-
-            // Raw enum string as REDCap has it
-            $this->log("ELEMENT_ENUM RAW:");
-            $this->log($fieldMeta['element_enum'] ?? '(none)');
-
-            // Parsed enums (this is what saveData uses)
-            if (!empty($fieldMeta['enums'])) {
-                foreach ($fieldMeta['enums'] as $k => $v) {
-                    $this->log("ENUM KEY: [" . $k . "] len=" . strlen($k));
-                }
-
-                $isValid = isset($fieldMeta['enums'][(string)$expected]) ? 'YES' : 'NO';
-                $this->log("IS_VALID (pre-save): " . $isValid);
-            } else {
-                $this->log("ENUM KEYS: (empty)");
-            }
-
-            $this->log("=== PRE-SAVE ENUM DEBUG END ===");
-
-            $this->log("=== PRE-SAVE ENUM DEBUG START ===");
-            $this->log("FIELD: " . $field);
-
             $result = \REDCap::saveData(
                 $project_id,
                 'json',
