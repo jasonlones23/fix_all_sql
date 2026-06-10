@@ -202,17 +202,14 @@ class FixAllSql extends AbstractExternalModule
                 $repeatInstrument,
                 $instance
             );
+            
+            $fieldMeta = $Proj->metadata[$field] ?? null;$fieldMetaexpected . "] len=" . strlen($expected));
 
-            $this->log("=== PRE-SAVE ENUM DEBUG START ===");
-                        
-            $fieldMeta = $Proj->metadata[$field] ?? null;$fieldMeta = $Proj$this->log("FIELD: " . $field);
-            $this->log("EXPECTED: [" . $expected . "] len=" . strlen($expected));
-
-            // Raw enum string (after REDCap has processed it)
+            // Raw enum string as REDCap has it
             $this->log("ELEMENT_ENUM RAW:");
             $this->log($fieldMeta['element_enum'] ?? '(none)');
 
-            // Parsed enums (THIS is what saveData uses)
+            // Parsed enums (this is what saveData uses)
             if (!empty($fieldMeta['enums'])) {
                 foreach ($fieldMeta['enums'] as $k => $v) {
                     $this->log("ENUM KEY: [" . $k . "] len=" . strlen($k));
@@ -225,6 +222,9 @@ class FixAllSql extends AbstractExternalModule
             }
 
             $this->log("=== PRE-SAVE ENUM DEBUG END ===");
+
+            $this->log("=== PRE-SAVE ENUM DEBUG START ===");
+            $this->log("FIELD: " . $field);
 
             $result = \REDCap::saveData(
                 $project_id,
