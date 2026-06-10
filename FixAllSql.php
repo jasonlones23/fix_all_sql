@@ -203,26 +203,28 @@ class FixAllSql extends AbstractExternalModule
                 $instance
             );
 
-            $sql = $Proj->metadata[$field]['element_enum'] ?? '';$sql = $ProjenumRaw = getSqlFieldEnum($sql, $project_id);
+            $this->log("=== PRE-SAVE ENUM DEBUG START ===");
+                        
+            $fieldMeta = $Proj->metadata[$field] ?? null;$fieldMeta = $Proj$this->log("FIELD: " . $field);
+            $this->log("EXPECTED: [" . $expected . "] len=" . strlen($expected));
 
-            // Parsed choices
-            $choices = parseEnum($enumRaw);
+            // Raw enum string (after REDCap has processed it)
+            $this->log("ELEMENT_ENUM RAW:");
+            $this->log($fieldMeta['element_enum'] ?? '(none)');
 
-            // Clean, readable logging
-            $this->log("=== ENUM DEBUG START ===");
-            $this->log("FIELD: " . $field);
-            $this->log("RECORD: " . $record);
-            $this->log("EVENT_ID: " . $event_id);
+            // Parsed enums (THIS is what saveData uses)
+            if (!empty($fieldMeta['enums'])) {
+                foreach ($fieldMeta['enums'] as $k => $v) {
+                    $this->log("ENUM KEY: [" . $k . "] len=" . strlen($k));
+                }
 
-            // THIS is the critical line
-            $this->log("ENUM_RAW:\n" . $enumRaw);
+                $isValid = isset($fieldMeta['enums'][(string)$expected]) ? 'YES' : 'NO';
+                $this->log("IS_VALID (pre-save): " . $isValid);
+            } else {
+                $this->log("ENUM KEYS: (empty)");
+            }
 
-            // Derived structure
-            $this->log("CHOICES_KEYS: " . implode(' | ', array_keys($choices)));
-
-            $this->log("EXPECTED: " . $expected);
-            $this->log("IS_VALID: " . (array_key_exists((string)$expected, $choices) ? 'YES' : 'NO'));
-            $this->log("=== ENUM DEBUG END ===");
+            $this->log("=== PRE-SAVE ENUM DEBUG END ===");
 
             $result = \REDCap::saveData(
                 $project_id,
