@@ -3,7 +3,7 @@
   "namespace": "OSU\\FixAllSql",
   "description": "Project-wide discovery, preview, and repair of SQL-backed fields, modeled after Data Quality Rule H (Fix All Calcs).",
   "framework-version": 15,
-  "version": "0.9.49",
+  "version": "0.9.50",
 
   "authors": [
     {
