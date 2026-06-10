@@ -175,11 +175,11 @@ class FixAllSql extends AbstractExternalModule
             $current = $this->getCurrentValue($project_id, $record, $field, $event_id, $instance);
             $current = ($current === null) ? '' : (string)$current;
 
-            // ✅ Normalize comparison (same as discover)
+            // Normalize comparison (same as discover)
             $currentNorm  = trim((string)$current);
             $expectedNorm = trim((string)$expected);
 
-            // ✅ Skip write if already correct
+            // Skip write if already correct
             if ($currentNorm === $expectedNorm) {
                 $report['unchanged']++;
                 $report['details'][] = [
@@ -202,17 +202,21 @@ class FixAllSql extends AbstractExternalModule
                 $repeatInstrument,
                 $instance
             );
-            
+                        
             $field = 'creation_time_hist';
+
             $sql = $Proj->metadata[$field]['element_enum'];
 
             $enum = getSqlFieldEnum($sql, $Proj->project_id);
+            $choices = parseEnum($enum);
 
-            error_log("FIELD={$field}");
-            error_log("RAW_SQL=" . $sql);
-            error_log("SQL_ENUM=" . print_r($enum, true));
-            error_log("SQL_ENUM_HEX=" . bin2hex($enum));
-            error_log("PARSED_ENUM=" . print_r(parseEnum($enum), true));
+            // Log only what matters
+            $this->log("FIELD: $field");
+            $this->log("VALUE: $value");
+            $this->log("CHOICES_KEYS: " . implode(', ', array_keys($choices)));
+
+            // Quick validity check
+            $this->log("IS_VALID: " . (array_key_exists($value, $choices) ? 'YES' : 'NO'));
             
             $result = \REDCap::saveData(
                 $project_id,
