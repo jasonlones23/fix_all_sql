@@ -485,8 +485,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                                     $record = $row['record'] ?? '';
                                 ?>
-                                <tr data-record="<?= $h($record) ?>">                                    
-                                    <?php
+                                <tr data-record="<?= $h($record) ?>">
+                                    <td>
+                                        <?php
                                             $value = $row['record'] . '|' .
                                                     $row['event_id'] . '|' .
                                                     ($row['instance'] ?? 1) . '|' .
