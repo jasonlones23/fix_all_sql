@@ -202,19 +202,28 @@ class FixAllSql extends AbstractExternalModule
                 $repeatInstrument,
                 $instance
             );
-                        
-            $submittedValue = (string)$expected;
 
-            $this->log("FIX DEBUG START");
+            $sql = $Proj->metadata[$field]['element_enum'] ?? '';$sql = $ProjenumRaw = getSqlFieldEnum($sql, $project_id);
+
+            // Parsed choices
+            $choices = parseEnum($enumRaw);
+
+            // Clean, readable logging
+            $this->log("=== ENUM DEBUG START ===");
             $this->log("FIELD: " . $field);
             $this->log("RECORD: " . $record);
             $this->log("EVENT_ID: " . $event_id);
-            $this->log("INSTANCE: " . $instance);
-            $this->log("EXPECTED/SUBMITTED: " . var_export($submittedValue, true));
-            $this->log("CURRENT: " . var_export($current, true));
-            $this->log("PAYLOAD_ROW: " . print_r($payloadRow, true));
-            $this->log("FIX DEBUG END");
-         
+
+            // THIS is the critical line
+            $this->log("ENUM_RAW:\n" . $enumRaw);
+
+            // Derived structure
+            $this->log("CHOICES_KEYS: " . implode(' | ', array_keys($choices)));
+
+            $this->log("EXPECTED: " . $expected);
+            $this->log("IS_VALID: " . (array_key_exists((string)$expected, $choices) ? 'YES' : 'NO'));
+            $this->log("=== ENUM DEBUG END ===");
+
             $result = \REDCap::saveData(
                 $project_id,
                 'json',
