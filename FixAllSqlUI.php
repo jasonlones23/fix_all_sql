@@ -617,10 +617,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $(document).on('change', '#select-all-records', function () {
             $('.fix-record-checkbox').prop('checked', $(this).is(':checked'));
         });
+
+        let lastClickedAction = null;
+
+        $('button[type=submit]').on('click', function () {
+            lastClickedAction = $(this).val();
+        });
        
         $('form').on('submit', function () {
 
-            const action = $(document.activeElement).val();
+            const action = lastClickedAction;
             if (action !== 'fix') return;
 
             const selected = [];
