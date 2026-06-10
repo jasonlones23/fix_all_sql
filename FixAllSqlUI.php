@@ -617,7 +617,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $(document).on('change', '#select-all-records', function () {
             $('.fix-record-checkbox').prop('checked', $(this).is(':checked'));
         });
-
+       
         $('form').on('submit', function () {
 
             const action = $(document.activeElement).val();
