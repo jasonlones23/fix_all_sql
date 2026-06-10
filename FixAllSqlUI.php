@@ -116,9 +116,9 @@ if (!is_array($selected_records)) {
 
 $selected_records = array_values(array_filter(array_map('strval', $selected_records)));
 
-if (!empty($selected_records)) {
-    $overrides['specific_records'] = $selected_records;
-}
+// Pass selected discrepancy items to fix()
+$overrides['selected_items'] = $selected_records;
+
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     try {
@@ -490,7 +490,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                         <input
                                             type="checkbox"
                                             class="fix-record-checkbox"
-                                            value="<?= $h($record) ?>"
+                                            $value = $row['record'] . '|' .
+                                                    $row['event_id'] . '|' .
+                                                    ($row['instance'] ?? 1) . '|' .
+                                                    $row['field'];
                                         >
                                     </td>
                                     <td><?= $h($record) ?></td>
