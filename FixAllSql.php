@@ -105,6 +105,26 @@ class FixAllSql extends AbstractExternalModule
         $this->log("Target record count: " . count($records));
 
         $discovered = $this->discoverList($project_id, $Proj, $sqlFields, $options, $records);
+   
+        $selected = $options['selected_items'] ?? [];
+
+        if (!empty($selected)) {
+            $this->log("Applying selected_items filter: " . count($selected));
+
+            $discovered['items'] = array_values(array_filter(
+                $discovered['items'],
+                function ($item) use ($selected) {
+                    $key = $item['record'] . '|' .
+                        $item['event_id'] . '|' .
+                        ($item['instance'] ?? 1) . '|' .
+                        $item['field'];
+
+                    return in_array($key, $selected, true);
+                }
+            ));
+
+            $this->log("Items after filter: " . count($discovered['items']));
+        }
 
         $report = [
             'records_scanned' => count($records),
