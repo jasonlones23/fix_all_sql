@@ -202,22 +202,7 @@ class FixAllSql extends AbstractExternalModule
                 $repeatInstrument,
                 $instance
             );
-                        
-            $field = 'production_time_hist';
-
-            $sql = $Proj->metadata[$field]['element_enum'];
-
-            $enum = getSqlFieldEnum($sql, $Proj->project_id);
-            $choices = parseEnum($enum);
-
-            // Log only what matters
-            $this->log("FIELD: $field");
-            $this->log("VALUE: $value");
-            $this->log("CHOICES_KEYS: " . implode(', ', array_keys($choices)));
-
-            // Quick validity check
-            $this->log("IS_VALID: " . (array_key_exists($value, $choices) ? 'YES' : 'NO'));
-            
+         
             $result = \REDCap::saveData(
                 $project_id,
                 'json',
