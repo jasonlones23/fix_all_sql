@@ -203,6 +203,17 @@ class FixAllSql extends AbstractExternalModule
                 $instance
             );
             
+            $field = 'creation_time_hist';
+            $sql = $Proj->metadata[$field]['element_enum'];
+
+            $enum = getSqlFieldEnum($sql, $Proj->project_id);
+
+            error_log("FIELD={$field}");
+            error_log("RAW_SQL=" . $sql);
+            error_log("SQL_ENUM=" . print_r($enum, true));
+            error_log("SQL_ENUM_HEX=" . bin2hex($enum));
+            error_log("PARSED_ENUM=" . print_r(parseEnum($enum), true));
+            
             $result = \REDCap::saveData(
                 $project_id,
                 'json',
@@ -797,7 +808,7 @@ class FixAllSql extends AbstractExternalModule
                         $this->log("isSingleValueSqlQuery: " . ($this->isSingleValueSqlQuery($sf['raw_sql']) ? 'true' : 'false'));
                         $this->log("enum: " . print_r($enum, true));
                         $this->log($field . " enum: " . $Proj->metadata[$field]['element_enum']);
-                        
+
                         // Collapse duplicate comma-separated values like "A, A"
                         if (strpos($enum, ',') !== false) {
                             $parts = array_map('trim', explode(',', $enum));
