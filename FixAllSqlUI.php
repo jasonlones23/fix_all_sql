@@ -626,8 +626,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         });
        
         $('form').on('submit', function () {
+            console.log('Form submit triggered');
 
             const action = lastClickedAction;
+            console.log('Action:', action)
             if (action !== 'fix') return;
 
             const selected = [];
