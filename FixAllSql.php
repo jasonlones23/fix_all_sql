@@ -203,7 +203,8 @@ class FixAllSql extends AbstractExternalModule
                 $instance
             );
             
-            $fieldMeta = $Proj->metadata[$field] ?? null;$fieldMetaexpected . "] len=" . strlen($expected));
+            $fieldMeta = $Proj->metadata[$field] ?? null;
+            $fieldMetaexpected . "] len=" . strlen($expected));
 
             // Raw enum string as REDCap has it
             $this->log("ELEMENT_ENUM RAW:");
