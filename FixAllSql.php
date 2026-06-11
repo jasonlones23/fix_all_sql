@@ -447,12 +447,6 @@ class FixAllSql extends AbstractExternalModule
             return array_values(array_intersect($records, $specificRecords));
         }
 
-        $limit = (int)($options['record_limit'] ?? 0);
-
-        if ($limit > 0) {
-            return array_slice($records, 0, $limit);
-        }
-
         return $records;
     }
 
