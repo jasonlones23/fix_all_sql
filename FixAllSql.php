@@ -113,11 +113,11 @@ class FixAllSql extends AbstractExternalModule
             $filtered = [];
 
             foreach ($discovered['items'] as $item) {
-
                 $key = $item['record'] . '|' .
                     $item['event_id'] . '|' .
                     ($item['instance'] ?? 1) . '|' .
-                    $item['field'];
+                    $item['field'] . '|' .
+                    ($item['expected'] ?? '');
 
                 if (in_array($key, $selected, true)) {
                     $filtered[] = $item;
@@ -131,7 +131,8 @@ class FixAllSql extends AbstractExternalModule
                 $key = $item['record'] . '|' .
                     $item['event_id'] . '|' .
                     ($item['instance'] ?? 1) . '|' .
-                    $item['field'];
+                    $item['field'] . '|' .
+                    ($item['expected'] ?? '');
 
                 if (!isset($seen[$key])) {
                     $seen[$key] = true;
