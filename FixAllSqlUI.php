@@ -630,10 +630,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         });
        
         $('form').on('submit', function () {
-            console.log('Form submit triggered');
+
+            const form = $(this);   // ✅ CAPTURE FORM ONCE
 
             const action = lastClickedAction;
-            console.log('Action:', action)
+            console.log('Action:', action);
             if (action !== 'fix') return;
 
             const selected = [];
@@ -641,11 +642,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $('.fix-record-checkbox:checked').each(function () {
                 selected.push($(this).val());
             });
-            
-            console.log('Checkbox count:', $('.fix-record-checkbox').length);
-            console.log('Selected values:', selected);
 
-            $('input[name="selected_records[]"]').remove();
+            console.log('Selected:', selected);
+
+            form.find('input[name="selected_records[]"]').remove();
 
             selected.forEach(function (val) {
                 $('<input>')
@@ -654,7 +654,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         name: 'selected_records[]',
                         value: val
                     })
-                    .appendTo($(this));
+                    .appendTo(form);   // ✅ USE form instead of $(this)
             });
         });
     });
