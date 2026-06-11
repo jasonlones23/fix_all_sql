@@ -166,6 +166,15 @@ class FixAllSql extends AbstractExternalModule
         $Locking->findLockedWholeRecord($project_id, $discovered['records']);
 
         foreach ($discovered['items'] as $item) {
+
+            if (!empty($options['stop_after_limit']) 
+                && $options['record_limit'] > 0 
+                && $report['attempted'] >= $options['record_limit']) {
+
+                $this->log("Stopping early due to discrepancy limit");
+                break;
+            }
+
             if (($item['status'] ?? '') !== 'fixable') {
                 $report['unchanged']++;
                 $report['details'][] = [
