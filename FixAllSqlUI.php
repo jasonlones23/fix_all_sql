@@ -7,7 +7,7 @@ $action = $_POST['action'] ?? null;
 $result = null;
 $error  = null;
 
-$displayLimit = (int)($_POST['record_limit'] ?? 1000);
+$displayLimit = (int)($_POST['discrepancy_limit'] ?? 1000);
 if ($displayLimit <= 0) {
     $displayLimit = 1000; // fallback default
 }
@@ -125,7 +125,7 @@ $form = [
     'specific_records'  => is_array($_POST['specific_records'] ?? null) ? $_POST['specific_records'] : [],
     'selection_mode'    => $_POST['selection_mode'] ?? ($defaults['selection_mode'] ?: FixAllSql::DEFAULT_SELECTION_MODE),
     'confirm_live_run'  => isset($_POST['confirm_live_run']) ? 1 : 0, 
-    'record_limit' => $_POST['record_limit'] ?? '1000',
+    'discrepancy_limit' => $_POST['discrepancy_limit'] ?? '1000',
 ];
 
 /**
@@ -139,7 +139,7 @@ $overrides = [
     'specific_records'  => array_values(array_filter(array_map('strval', $form['specific_records']))),
     'selection_mode'    => trim((string)$form['selection_mode']),
     'simulate_only'     => 0,
-    'record_limit'      => (int)($form['record_limit'] ?? 1000),
+    'discrepancy_limit'      => (int)($form['discrepancy_limit'] ?? 1000),
     'stop_after_limit'  => !empty($_POST['stop_after_limit']),
 ];
 
@@ -432,12 +432,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 </div>
 
                 <div class="fixallsql-field half">
-                    <label for="record_limit">Discrepancy Limit</label>
+                    <label for="discrepancy_limit">Discrepancy Limit</label>
                     <input
                         type="number"
-                        id="record_limit"
-                        name="record_limit"
-                        value="<?= $h($_POST['record_limit'] ?? '1000') ?>"
+                        id="discrepancy_limit"
+                        name="discrepancy_limit"
+                        value="<?= $h($_POST['discrepancy_limit'] ?? '1000') ?>"
                         min="0"
                     >                    
                     <span class="fixallsql-help">
