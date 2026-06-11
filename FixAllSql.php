@@ -104,28 +104,29 @@ class FixAllSql extends AbstractExternalModule
         $records = $this->getTargetRecords($project_id, $options);
         $this->log("Target record count: " . count($records));
 
-        $discovered = $this->discoverList($project_id, $Proj, $sqlFields, $options, $records);
-   
+        $discovered = $this->discoverList($project_id, $Proj, $sqlFields, $options, $records);  
+
         $selected = $options['selected_items'] ?? [];
 
-        if (!empty($selected)) {
-            $discovered['items'] = array_values(array_filter(
+        if (!empty($selected) && !empty($discovered['items'])) {
+
+            $matches = array_values(array_filter(
                 $discovered['items'],
                 function ($item) use ($selected) {
                     $key = $item['record'] . '|' .
                         $item['event_id'] . '|' .
                         ($item['instance'] ?? 1) . '|' .
-                        $item['field'] . '|' .
-                        ($item['expected'] ?? '');
+                        $item['field'];
 
-                    if (in_array($key, $selected, true)) {
-                        error_log("MATCHED KEY: " . $key);
-                        return true;
-                    }
-
-                    return false;
+                    return in_array($key, $selected, true);
                 }
             ));
+
+            if (!empty($matches)) {
+                $discovered['items'] = [ $matches[0] ];
+            } else {
+                $discovered['items'] = [];
+            }
         }
 
         $report = [
