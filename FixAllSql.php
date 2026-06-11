@@ -109,7 +109,7 @@ class FixAllSql extends AbstractExternalModule
         $selected = $overrides['selected_items'] ?? [];
 
         if (!empty($selected)) {
-
+         
             $filtered = [];
 
             foreach ($discovered['items'] as $item) {
