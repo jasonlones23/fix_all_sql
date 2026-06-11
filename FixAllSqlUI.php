@@ -140,6 +140,7 @@ $overrides = [
     'selection_mode'    => trim((string)$form['selection_mode']),
     'simulate_only'     => 0,
     'record_limit'      => (int)($form['record_limit'] ?? 1000),
+    'stop_after_limit'  => !empty($_POST['stop_after_limit']),
 ];
 
 if (!empty($rangeInput)) {
