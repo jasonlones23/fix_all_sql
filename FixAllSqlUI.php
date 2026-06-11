@@ -492,10 +492,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                 <tr data-record="<?= $h($record) ?>">
                                     <td>
                                         <?php
-                                            $value = $row['record'] . '|' .
-                                                    $row['event_id'] . '|' .
-                                                    ($row['instance'] ?? 1) . '|' .
-                                                    $row['field'];
+                                        $value = $row['record'] . '|' .
+                                                $row['event_id'] . '|' .
+                                                ($row['instance'] ?? 1) . '|' .
+                                                $row['field'] . '|' .
+                                                ($row['expected'] ?? '');
                                         ?>
                                         <input
                                             type="checkbox"
