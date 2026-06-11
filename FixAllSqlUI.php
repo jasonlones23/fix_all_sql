@@ -116,9 +116,13 @@ if (!is_array($selected_records)) {
 
 $selected_records = array_values(array_filter(array_map('strval', $selected_records)));
 
+if (!empty($selected) && count($discovered['items']) > 1) {
+    $this->log("Multiple matches found for selection, limiting to first");
+    $discovered['items'] = [ $discovered['items'][0] ];
+}
+
 // Pass selected discrepancy items to fix()
 $overrides['selected_items'] = $selected_records;
-
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     try {
