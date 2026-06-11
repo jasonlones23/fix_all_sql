@@ -105,12 +105,12 @@ class FixAllSql extends AbstractExternalModule
         $this->log("Target record count: " . count($records));
 
         $discovered = $this->discoverList($project_id, $Proj, $sqlFields, $options, $records);  
-        
-        $selected = $options['selected_items'] ?? [];
-        
+                
+        $selected = $overrides['selected_items'] ?? [];
+
         if (!empty($selected)) {
 
-            $found = false;
+            $filtered = [];
 
             foreach ($discovered['items'] as $item) {
 
@@ -120,21 +120,26 @@ class FixAllSql extends AbstractExternalModule
                     $item['field'];
 
                 if (in_array($key, $selected, true)) {
-
-                    $discovered['items'] = [ $item ];
-
-                    $found = true;
-                    break;
+                    $filtered[] = $item;
                 }
             }
 
-            if (!$found) {
-                $discovered['items'] = [];
+            $seen = [];
+            $unique = [];
+
+            foreach ($filtered as $item) {
+                $key = $item['record'] . '|' .
+                    $item['event_id'] . '|' .
+                    ($item['instance'] ?? 1) . '|' .
+                    $item['field'];
+
+                if (!isset($seen[$key])) {
+                    $seen[$key] = true;
+                    $unique[] = $item;
+                }
             }
 
-            $discovered['records'] = array_unique(array_map(function ($item) {
-                return $item['record'];
-            }, $discovered['items']));
+            $discovered['items'] = $unique;
         }
 
         $report = [
