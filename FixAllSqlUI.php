@@ -78,6 +78,38 @@ if ($recordPickerHtml === '') {
 }
 
 /**
+ * Parse range requests
+ */
+function parseRecordRange($input) {
+    $records = [];
+
+    foreach (explode(',', $input) as $part) {
+        $part = trim($part);
+
+        if ($part === '') continue;
+
+        // Range: 1001-1050
+        if (strpos($part, '-') !== false) {
+            [$start, $end] = explode('-', $part, 2);
+
+            $start = (int)trim($start);
+            $end   = (int)trim($end);
+
+            if ($start > 0 && $end >= $start) {
+                for ($i = $start; $i <= $end; $i++) {
+                    $records[] = (string)$i;
+                }
+            }
+        } else {
+            // Single value
+            $records[] = $part;
+        }
+    }
+
+    return array_values(array_unique($records));
+}
+
+/**
  * Defaults from project settings
  */
 $defaults = [
@@ -99,6 +131,8 @@ $form = [
 /**
  * Runtime overrides passed to the module
  */
+$rangeInput = $_POST['record_range'] ?? '';
+
 $overrides = [
     'scope_instruments' => trim((string)$form['scope_instruments']),
     'scope_events'      => trim((string)$form['scope_events']),
@@ -107,6 +141,10 @@ $overrides = [
     'simulate_only'     => 0,
     'record_limit'      => (int)($form['record_limit'] ?? 1000),
 ];
+
+if (!empty($rangeInput)) {
+    $overrides['specific_records'] = parseRecordRange($rangeInput);
+}
 
 $selected_records = $_POST['selected_records'] ?? [];
 
