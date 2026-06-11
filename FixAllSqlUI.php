@@ -431,7 +431,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 </div>
 
                 <div class="fixallsql-field half">
-                    <label for="record_limit">Record limit (when none selected)</label>
+                    <label for="record_limit">Discrepancy Limit</label>
                     <input
                         type="number"
                         id="record_limit"
