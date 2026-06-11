@@ -107,7 +107,7 @@ class FixAllSql extends AbstractExternalModule
         $discovered = $this->discoverList($project_id, $Proj, $sqlFields, $options, $records);  
         
         $selected = $options['selected_items'] ?? [];
-
+        
         if (!empty($selected)) {
 
             $found = false;
@@ -131,6 +131,10 @@ class FixAllSql extends AbstractExternalModule
             if (!$found) {
                 $discovered['items'] = [];
             }
+
+            $discovered['records'] = array_unique(array_map(function ($item) {
+                return $item['record'];
+            }, $discovered['items']));
         }
 
         $report = [
