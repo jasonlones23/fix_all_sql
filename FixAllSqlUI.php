@@ -364,9 +364,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         style="width:100%;"
                     >
                         <?= $recordOptionsHtml ?>
-                    </select>
+                    </select>                    
+                    <input
+                        type="text"
+                        id="record_range"
+                        name="record_range"
+                        value="<?= $h($_POST['record_range'] ?? '') ?>"
+                        placeholder="e.g. 1001-1050, 2001, 3000-3010"
+                        style="width:100%; margin-top:6px;"
+                    >
                     <span class="fixallsql-help">
-                        Optional. If one or more records are selected, only those records will be processed. If none are selected, all records will be processed.
+                        Optional. Enter individual records or ranges. Overrides dropdown if used.
                     </span>
                 </div>
 
