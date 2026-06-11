@@ -110,23 +110,23 @@ class FixAllSql extends AbstractExternalModule
 
         if (!empty($selected) && !empty($discovered['items'])) {
 
-            $matches = array_values(array_filter(
-                $discovered['items'],
-                function ($item) use ($selected) {
-                    $key = $item['record'] . '|' .
-                        $item['event_id'] . '|' .
-                        ($item['instance'] ?? 1) . '|' .
-                        $item['field'];
+            $filtered = [];
 
-                    return in_array($key, $selected, true);
+            foreach ($discovered['items'] as $item) {
+
+                $key = $item['record'] . '|' .
+                    $item['event_id'] . '|' .
+                    ($item['instance'] ?? 1) . '|' .
+                    $item['field'];
+
+                if (in_array($key, $selected, true)) {
+                    $filtered[] = $item;
+
+                    break;
                 }
-            ));
-
-            if (!empty($matches)) {
-                $discovered['items'] = [ $matches[0] ];
-            } else {
-                $discovered['items'] = [];
             }
+
+            $discovered['items'] = $filtered;
         }
 
         $report = [
