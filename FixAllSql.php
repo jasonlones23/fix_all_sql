@@ -109,8 +109,6 @@ class FixAllSql extends AbstractExternalModule
         $selected = $options['selected_items'] ?? [];
 
         if (!empty($selected)) {
-            $this->log("Applying selected_items filter: " . count($selected));
-
             $discovered['items'] = array_values(array_filter(
                 $discovered['items'],
                 function ($item) use ($selected) {
@@ -119,11 +117,14 @@ class FixAllSql extends AbstractExternalModule
                         ($item['instance'] ?? 1) . '|' .
                         $item['field'];
 
-                    return in_array($key, $selected, true);
+                    if (in_array($key, $selected, true)) {
+                        error_log("MATCHED KEY: " . $key);
+                        return true;
+                    }
+
+                    return false;
                 }
             ));
-
-            $this->log("Items after filter: " . count($discovered['items']));
         }
 
         $report = [
