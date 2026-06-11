@@ -650,7 +650,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         name: 'selected_records[]',
                         value: val
                     })
-                    .appendTo('form');
+                    .appendTo($(this));
             });
         });
     });
