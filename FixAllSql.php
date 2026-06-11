@@ -45,7 +45,7 @@ class FixAllSql extends AbstractExternalModule
         $records = $this->getTargetRecords($project_id, $options);
         $this->log("Target record count: " . count($records));
         error_log("DEBUG target record count: " . count($records));
-        error_log("DEBUG record_limit value: " . (int)($options['record_limit'] ?? 0));
+        error_log("DEBUG discrepancy_limit value: " . (int)($options['discrepancy_limit'] ?? 0));
 
         $result = $this->discoverList($project_id, $Proj, $sqlFields, $options, $records);
 
@@ -168,8 +168,8 @@ class FixAllSql extends AbstractExternalModule
         foreach ($discovered['items'] as $item) {
 
             if (!empty($options['stop_after_limit']) 
-                && $options['record_limit'] > 0 
-                && $report['attempted'] >= $options['record_limit']) {
+                && $options['discrepancy_limit'] > 0 
+                && $report['attempted'] >= $options['discrepancy_limit']) {
 
                 $this->log("Stopping early due to discrepancy limit");
                 break;
@@ -352,7 +352,7 @@ class FixAllSql extends AbstractExternalModule
         $configuredSpecificRecords = $overrides['specific_records'] ?? [];
         $configuredSimulate = $overrides['simulate_only'] ?? 0;
         $configuredSelection = $overrides['selection_mode'] ?? $this->getProjectSetting('selection_mode');
-        $configuredRecordLimit = (int)($overrides['record_limit'] ?? 0);
+        $configuredRecordLimit = (int)($overrides['discrepancy_limit'] ?? 0);
 
         $scopeEvents = $this->normalizeCsvList($configuredEvents);
         $scopeInstruments = $this->normalizeCsvList($configuredInstruments);
@@ -377,7 +377,7 @@ class FixAllSql extends AbstractExternalModule
             'specific_records'  => $specificRecords,
             'simulate_only'     => !empty($configuredSimulate),
             'selection_mode'    => $selectionMode,
-            'record_limit'      => max(0, $configuredRecordLimit),
+            'discrepancy_limit'      => max(0, $configuredRecordLimit),
         ];
     }
 
