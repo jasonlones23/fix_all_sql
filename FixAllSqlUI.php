@@ -637,8 +637,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $('.fix-record-checkbox:checked').each(function () {
                 selected.push($(this).val());
             });
-
-            console.log('Checkbox count:', $('.fix-record-checkbox').length);console.log('Checkbox count:', $('.fix-record-checkbox);
+            
+            console.log('Checkbox count:', $('.fix-record-checkbox').length);
+            console.log('Selected values:', selected);
 
             $('input[name="selected_records[]"]').remove();
 
