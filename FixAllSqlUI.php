@@ -432,7 +432,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 </div>
 
                 <div class="fixallsql-field half">
-                    <label for="discrepancy_limit">Discrepancy Limit</label>
+                    <label for="discrepancy_limit">Discrepancy Scan Limit</label>
                     <input
                         type="number"
                         id="discrepancy_limit"
