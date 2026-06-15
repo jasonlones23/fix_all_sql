@@ -441,7 +441,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         min="0"
                     >                    
                     <span class="fixallsql-help">
-                        Stops discovery process after this many discrepancies are found. Overall results may be incomplete. Use 0 for no limit.
+                        Stops the discovery process after this many discrepancies are found. Results may be incomplete. Use 0 for no limit.<br>
+                        Large discrepancy limits may impact performance and slow down results.
                     </span>
                 </div>
 
