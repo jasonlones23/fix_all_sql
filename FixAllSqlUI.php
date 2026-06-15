@@ -342,6 +342,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     .fixallsql-field select[multiple] {
         min-height: 140px;
     }
+    
+    .fixallsql-limit-note {
+        margin-bottom: 10px;
+        color: #555;
+        font-size: 13px;
+    }
 
     #specific_records + .select2 .select2-selection {
     min-height: 37px !important;
@@ -489,7 +495,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             <div class="fixallsql-summary">
                 <span class="fixallsql-badge fixallsql-badge-secondary">
-                    Total discrepancies found: <?= $h($count) ?>
+                    Total discrepancies: <?= $h($count) ?>
                 </span>
                 <span class="fixallsql-badge fixallsql-badge-info">
                     Records processed: <?= $h($result['records_scanned'] ?? 0) ?>
@@ -501,13 +507,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             <?php if ($count === 0): ?>
                 <p><strong>No discrepancies found.</strong></p>
-            <?php else: ?>
-                <?php if (count($sample) > $displayLimit): ?>
-                    <p class="fixallsql-muted">
-                        Showing the first <?= $h($displayLimit) ?> rows from the returned sample.
-                    </p>
+            <?php else: ?>                
+                <?php if (!empty($results['hit_limit'])): ?>
+                    <div class="fixallsql-limit-note">
+                        Showing up to <?php echo (int)$options['discrepancy_limit']; ?> discrepancies. Additional issues may exist.
+                    </div>
                 <?php endif; ?>
-
                 <div class="fixallsql-table-wrap">
                     <table class="fixallsql-table">
                         <thead>
@@ -680,7 +685,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
        
         $('form').on('submit', function () {
 
-            const form = $(this);   // ✅ CAPTURE FORM ONCE
+            const form = $(this);
 
             const action = lastClickedAction;
             console.log('Action:', action);
@@ -703,7 +708,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         name: 'selected_records[]',
                         value: val
                     })
-                    .appendTo(form);   // ✅ USE form instead of $(this)
+                    .appendTo(form);
             });
         });
     });
