@@ -797,7 +797,11 @@ class FixAllSql extends AbstractExternalModule
     private function discoverList($project_id, $Proj, array $sqlFields, array $options, array $records)
     {
         $items = [];
-        $recordsSeen = [];
+        $recordsSeen = [];        
+        $discrepancyCount = 0;
+        $displayLimit     = (int)($options['display_limit'] ?? 25);
+        $processingLimit  = (int)($options['processing_limit'] ?? 1000);
+        $hitProcessingLimit = false;
 
         $eventIds = $options['event_ids'];
 
@@ -890,21 +894,31 @@ class FixAllSql extends AbstractExternalModule
                                 $current
                             );
                         }
-                        
+                                                
                         if (empty($resolved['ok'])) {
-                            $items[] = [
-                                'record'            => $record,
-                                'event_id'          => $event_id,
-                                'instance'          => $instance,
-                                'repeat_instrument' => $repeatConfig['repeat_instrument'],
-                                'field'             => $field,
-                                'form'              => $form,
-                                'current'           => $current,
-                                'expected'          => null,
-                                'raw_sql'           => $sf['raw_sql'],
-                                'reason'            => $resolved['reason'],
-                                'status'            => 'unresolved',
-                            ];
+                            $discrepancyCount++;
+
+                            if ($discrepancyCount <= $displayLimit) {
+                                $items[] = [
+                                    'record'            => $record,
+                                    'event_id'          => $event_id,
+                                    'instance'          => $instance,
+                                    'repeat_instrument' => $repeatConfig['repeat_instrument'],
+                                    'field'             => $field,
+                                    'form'              => $form,
+                                    'current'           => $current,
+                                    'expected'          => null,
+                                    'raw_sql'           => $sf['raw_sql'],
+                                    'reason'            => $resolved['reason'],
+                                    'status'            => 'unresolved',
+                                ];
+                            }
+
+                            if ($processingLimit > 0 && $discrepancyCount >= $processingLimit) {
+                                $hitProcessingLimit = true;
+                                break 4;
+                            }
+
                             continue;
                         }
 
@@ -912,32 +926,42 @@ class FixAllSql extends AbstractExternalModule
 
                         $currentNorm  = trim((string)$current);
                         $expectedNorm = trim((string)$expected);
-
+                        
                         if ($currentNorm !== $expectedNorm) {
-                            $items[] = [
-                                'record'            => $record,
-                                'event_id'          => $event_id,
-                                'instance'          => $instance,
-                                'repeat_instrument' => $repeatConfig['repeat_instrument'],
-                                'field'             => $field,
-                                'form'              => $form,
-                                'current'           => $current,
-                                'expected'          => $expected,
-                                'raw_sql'           => $sf['raw_sql'],
-                                'reason'            => ($current === '' ? 'empty' : 'mismatch'),
-                                'selection_reason'  => $resolved['reason'],
-                                'status'            => 'fixable',
-                            ];
+                            $discrepancyCount++;
+
+                            if ($discrepancyCount <= $displayLimit) {
+                                $items[] = [
+                                    'record'            => $record,
+                                    'event_id'          => $event_id,
+                                    'instance'          => $instance,
+                                    'repeat_instrument' => $repeatConfig['repeat_instrument'],
+                                    'field'             => $field,
+                                    'form'              => $form,
+                                    'current'           => $current,
+                                    'expected'          => $expected,
+                                    'raw_sql'           => $sf['raw_sql'],
+                                    'reason'            => ($current === '' ? 'empty' : 'mismatch'),
+                                    'selection_reason'  => $resolved['reason'],
+                                    'status'            => 'fixable',
+                                ];
+                            }
+
+                            if ($processingLimit > 0 && $discrepancyCount >= $processingLimit) {
+                                $hitProcessingLimit = true;
+                                break 4;
+                            }
                         }
                     }
                 }
             }
         }
-
+        
         return [
-            'count'   => count($items),
+            'count'   => $discrepancyCount,
             'items'   => $items,
             'records' => array_values(array_unique($recordsSeen)),
+            'hit_processing_limit' => $hitProcessingLimit,
         ];
     }
 
