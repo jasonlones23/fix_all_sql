@@ -437,7 +437,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         type="number"
                         id="discrepancy_limit"
                         name="discrepancy_limit"
-                        value="<?= $h($_POST['discrepancy_limit'] ?? '1000') ?>"
+                        value="<?= $h($_POST['discrepancy_limit'] ?? '50') ?>"
                         min="0"
                     >                    
                     <span class="fixallsql-help">
