@@ -441,7 +441,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         min="0"
                     >                    
                     <span class="fixallsql-help">
-                        Controls how many records are processed AND displayed when no specific records are selected. Use 0 for no limit.
+                        Stops discovery process after this many discrepancies are found. Overall results may be incomplete. Use 0 for no limit.
                     </span>
                 </div>
 
