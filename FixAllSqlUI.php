@@ -120,9 +120,9 @@ $defaults = [
  * Form values:
  */
 $form = [
-    'scope_fields' => isset($_POST['scope_fields']) ? (array)$_POST['scope_fields'] : [],
-    'scope_instruments' => $_POST['scope_instruments'] ?? '',
-    'scope_events'      => $_POST['scope_events'] ?? '',
+    'scope_fields' => isset($_POST['scope_fields']) ? (array)$_POST['scope_fields'] : [],  
+    'scope_instruments' => isset($_POST['scope_instruments']) ? (array)$_POST['scope_instruments'] : [],
+    'scope_events'      => isset($_POST['scope_events']) ? (array)$_POST['scope_events'] : [],
     'specific_records'  => is_array($_POST['specific_records'] ?? null) ? $_POST['specific_records'] : [],
     'selection_mode'    => $_POST['selection_mode'] ?? ($defaults['selection_mode'] ?: FixAllSql::DEFAULT_SELECTION_MODE),
     'confirm_live_run'  => isset($_POST['confirm_live_run']) ? 1 : 0, 
@@ -375,16 +375,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <form method="post">
             <div class="fixallsql-grid">             
                 <div class="fixallsql-field half">
-                    <label for="scope_instruments">Instruments Limit</label>
-                    <input
-                        type="text"
-                        id="scope_instruments"
-                        name="scope_instruments"
-                        value="<?= $h($form['scope_instruments']) ?>"
-                        placeholder="e.g. demographics, visit_form"
-                    >
+                    <label for="scope_instruments">Instruments Selector</label>
+                    <select id="scope_instruments" name="scope_instruments[]" multiple="multiple" style="width:100%;">
+                        <?php foreach (\REDCap::getInstrumentNames() as $form => $label): ?>
+                            <option value="<?php echo htmlspecialchars($form); ?>">
+                                <?php echo htmlspecialchars($form); ?>
+                            </option>
+                        <?php endforeach; ?>
                     <span class="fixallsql-help">
-                        Optional. Enter comma-separated instrument names. Leave blank for no limit.
+                        Optional. Select instruments. Leave blank for no limit.
                     </span>
                 </div>
 
@@ -437,16 +436,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 </div>
 
                 <div class="fixallsql-field half">
-                    <label for="scope_events">Events Limit</label>
-                    <input
-                        type="text"
-                        id="scope_events"
-                        name="scope_events"
-                        value="<?= $h($form['scope_events']) ?>"
-                        placeholder="e.g. event_1_arm_1"
-                    >
+                    <label for="scope_events">Events Selector</label>
+                    <select id="scope_events" name="scope_events[]" multiple="multiple" style="width:100%;">
+                        <?php foreach (\REDCap::getEventNames() as $event_id => $event_name): ?>
+                            <option value="<?php echo htmlspecialchars($event_name); ?>">
+                                <?php echo htmlspecialchars($event_name); ?>
+                            </option>
+                        <?php endforeach; ?>
                     <span class="fixallsql-help">
-                        Optional. Enter comma-separated unique event names. Leave blank for no limit.
+                        Optional. Select event names. Leave blank for no limit.
                     </span>
                 </div>
 
@@ -692,7 +690,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <script>
     $(function () {
         console.log('FixAllSql JS loaded');
-
+        
+        $('#scope_instruments').select2({
+            width: '100%',
+            allowClear: true
+        });            
+        
         $('#scope_fields').select2({
             width: '100%',
             placeholder: 'All fields',
@@ -706,6 +709,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 allowClear: true
             });
         }
+
+        $('#scope_events').select2({
+            width: '100%',
+            allowClear: true
+        });
 
         $(document).on('change', '#select-all-records', function () {
             $('.fix-record-checkbox').prop('checked', $(this).is(':checked'));
