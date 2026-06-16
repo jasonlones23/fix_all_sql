@@ -357,6 +357,7 @@ class FixAllSql extends AbstractExternalModule
 
         $scopeEvents = $this->normalizeCsvList($configuredEvents);
         $scopeInstruments = $this->normalizeCsvList($configuredInstruments);
+        $scopeFields = array_values(array_filter(array_map('strval', (array)$configuredFields)));
 
         $allowedSelectionModes = ['keep_if_valid', 'first', 'min', 'max', 'none'];
         $selectionMode = trim((string)$configuredSelection);
