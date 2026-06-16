@@ -126,7 +126,7 @@ $form = [
     'specific_records'  => is_array($_POST['specific_records'] ?? null) ? $_POST['specific_records'] : [],
     'selection_mode'    => $_POST['selection_mode'] ?? ($defaults['selection_mode'] ?: FixAllSql::DEFAULT_SELECTION_MODE),
     'confirm_live_run'  => isset($_POST['confirm_live_run']) ? 1 : 0, 
-    'discrepancy_limit' => $_POST['discrepancy_limit'] ?? '1000',
+    'discrepancy_limit' => isset($_POST['discrepancy_limit']) ? (int)$_POST['discrepancy_limit'] : 1000,
 ];
 
 /**
