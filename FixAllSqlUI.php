@@ -135,8 +135,8 @@ $form = [
 $rangeInput = $_POST['record_range'] ?? '';
 
 $overrides = [
-    'scope_instruments' => trim((string)$form['scope_instruments']),
-    'scope_events'      => trim((string)$form['scope_events']),
+    'scope_instruments' => $form['scope_instruments'],
+    'scope_events'      => $form['scope_events'],
     'specific_records'  => array_values(array_filter(array_map('strval', $form['specific_records']))),
     'selection_mode'    => trim((string)$form['selection_mode']),
     'simulate_only'     => 0,
