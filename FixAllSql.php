@@ -320,7 +320,7 @@ class FixAllSql extends AbstractExternalModule
         $Proj = $this->project();
 
         $configuredFields = $overrides['scope_fields'] ?? [];
-        $configuredEvents = $overrides['scope_events'] ?? '';
+        $configuredEvents = $overrides['scope_events'] ?? [];
         $configuredInstruments = $overrides['scope_instruments'] ?? '';
         $configuredSpecificRecords = $overrides['specific_records'] ?? [];
         $configuredSimulate = $overrides['simulate_only'] ?? 0;
