@@ -695,6 +695,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         
         $('#scope_instruments').select2({
             width: '100%',
+            placeholder: 'All instruments',
             allowClear: true
         });            
         
@@ -714,6 +715,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         $('#scope_events').select2({
             width: '100%',
+            placeholder: 'All events',
             allowClear: true
         });
 
