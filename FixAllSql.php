@@ -327,8 +327,8 @@ class FixAllSql extends AbstractExternalModule
         $configuredSelection = $overrides['selection_mode'] ?? $this->getProjectSetting('selection_mode');
         $configuredRecordLimit = (int)($overrides['discrepancy_limit'] ?? 0);
 
-        $scopeEvents = $this->normalizeCsvList($configuredEvents);
-        $scopeInstruments = $this->normalizeCsvList($configuredInstruments);  
+        $scopeInstruments = is_array($configuredInstruments) ? $configuredInstruments : [];
+        $scopeEvents = is_array($configuredEvents) ? $configuredEvents : []; 
         $scopeFields = is_array($configuredFields)
             ? array_values(array_filter(array_map('strval', $configuredFields)))
             : [];
