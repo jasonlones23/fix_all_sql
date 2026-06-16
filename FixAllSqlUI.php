@@ -382,6 +382,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                 <?php echo htmlspecialchars($form); ?>
                             </option>
                         <?php endforeach; ?>
+                    </select>
                     <span class="fixallsql-help">
                         Optional. Select instruments. Leave blank for no limit.
                     </span>
@@ -443,6 +444,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                 <?php echo htmlspecialchars($event_name); ?>
                             </option>
                         <?php endforeach; ?>
+                    </select>
                     <span class="fixallsql-help">
                         Optional. Select event names. Leave blank for no limit.
                     </span>
