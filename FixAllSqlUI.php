@@ -157,7 +157,6 @@ if (!is_array($selected_records)) {
 $selected_records = array_values(array_filter(array_map('strval', $selected_records)));
 
 if (!empty($selected) && !empty($discovered['items']) && count($discovered['items']) > 1) {
-    $this->log("Multiple matches found for selection, limiting to first");
     $discovered['items'] = [ $discovered['items'][0] ];
 }
 
