@@ -357,7 +357,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 </style>
 
-<?php $sqlFields = $this->sqlFields($project_id, []); ?>
+<?php $sqlFields = $module->sqlFields($project_id, []); ?>
 
 <div class="fixallsql-wrap">
     <h3 class="fixallsql-title"><strong>Fix All SQL</strong></h3>
