@@ -696,27 +696,31 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $('#scope_instruments').select2({
             width: '100%',
             placeholder: 'All instruments',
-            allowClear: true
+            allowClear: true,
+            closeOnSelect: false
         });            
         
         $('#scope_fields').select2({
             width: '100%',
             placeholder: 'All fields',
-            allowClear: true
+            allowClear: true,
+            closeOnSelect: false
         });
         
         if ($.fn.select2) {
             $('#specific_records').select2({
                 width: '100%',
                 placeholder: 'Select one or more records',
-                allowClear: true
+                allowClear: true,
+                closeOnSelect: false
             });
         }
 
         $('#scope_events').select2({
             width: '100%',
             placeholder: 'All events',
-            allowClear: true
+            allowClear: true,
+            closeOnSelect: false
         });
 
         $(document).on('change', '#select-all-records', function () {
