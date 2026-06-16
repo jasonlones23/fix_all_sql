@@ -373,12 +373,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <br>
     <div class="fixallsql-card">
         <form method="post">
-            <div class="fixallsql-grid">             
+            <div class="fixallsql-grid">
                 <div class="fixallsql-field half">
                     <label for="scope_instruments">Instruments Selector</label>
+                    <?php
+                    $selectedInstruments = $form['scope_instruments'] ?? [];
+                    $selectedInstruments = is_array($selectedInstruments) ? $selectedInstruments : [];
+                    ?>
                     <select id="scope_instruments" name="scope_instruments[]" multiple="multiple" style="width:100%;">
                         <?php foreach (\REDCap::getInstrumentNames() as $formName => $label): ?>
-                            <option value="<?php echo htmlspecialchars($formName); ?>">
+                            <option value="<?php echo htmlspecialchars($formName); ?>"
                                 <?php echo in_array($formName, $selectedInstruments) ? 'selected' : ''; ?>>
                                 <?php echo htmlspecialchars($formName); ?>
                             </option>
