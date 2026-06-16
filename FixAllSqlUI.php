@@ -373,6 +373,11 @@ $sqlFields = $this->sqlFields($project_id, []);
     <?php endif; ?>
     <br>
     <div class="fixallsql-card">
+        <?php
+        echo '<pre>';
+        var_dump(count($sqlFields));
+        echo '</pre>';
+        ?>    
         <form method="post">
             <div class="fixallsql-grid">             
                 <div class="fixallsql-field half">
@@ -388,7 +393,7 @@ $sqlFields = $this->sqlFields($project_id, []);
                         Optional. Enter comma-separated instrument names. Leave blank for no limit.
                     </span>
                 </div>
-                
+
                 <div class="fixallsql-field half">
                     <label for="scope_fields">Field Selector</label>
                     <?php $selectedFields = $form['scope_fields'] ?? []; ?>
