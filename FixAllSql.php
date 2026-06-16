@@ -343,7 +343,11 @@ class FixAllSql extends AbstractExternalModule
             ? array_values(array_filter(array_map('strval', $configuredSpecificRecords)))
             : [];
 
-        $resolvedEventIds = $this->resolveScopedEventIds($Proj, $scopeEvents);
+        
+        $resolvedEventIds = is_array($scopeEvents) && !empty($scopeEvents)
+            ? array_map('intval', $scopeEvents)
+            : array_keys(\REDCap::getEventNames(true));
+
         $validInstruments = $this->resolveScopedInstruments($Proj, $scopeInstruments);
 
         return [
