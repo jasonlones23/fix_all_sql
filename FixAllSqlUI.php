@@ -379,6 +379,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <select id="scope_instruments" name="scope_instruments[]" multiple="multiple" style="width:100%;">
                         <?php foreach (\REDCap::getInstrumentNames() as $form => $label): ?>
                             <option value="<?php echo htmlspecialchars($form); ?>">
+                                <?php echo in_array($form, $selectedInstruments) ? 'selected' : ''; ?>>
                                 <?php echo htmlspecialchars($form); ?>
                             </option>
                         <?php endforeach; ?>
@@ -441,6 +442,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <select id="scope_events" name="scope_events[]" multiple="multiple" style="width:100%;">
                         <?php foreach (\REDCap::getEventNames() as $event_id => $event_name): ?>
                             <option value="<?php echo htmlspecialchars($event_name); ?>">
+                                <?php echo in_array($event_name, $selectedEvents) ? 'selected' : ''; ?>>
                                 <?php echo htmlspecialchars($event_name); ?>
                             </option>
                         <?php endforeach; ?>
