@@ -801,6 +801,8 @@ class FixAllSql extends AbstractExternalModule
      *  Discovery engine
      *  ------------------------------------------------------------------ */
 
+    var_dump(count($sqlFields));
+
     private function discoverList($project_id, $Proj, array $sqlFields, array $options, array $records)
     {
         $items = [];
