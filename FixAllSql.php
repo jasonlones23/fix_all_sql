@@ -468,7 +468,7 @@ class FixAllSql extends AbstractExternalModule
      *  SQL field discovery / event applicability
      *  ------------------------------------------------------------------ */
 
-    private function sqlFields($project_id, array $options)
+    public function sqlFields($project_id, array $options)
     {
         $Proj = $this->project();
         $fields = [];
