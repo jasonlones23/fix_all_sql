@@ -167,7 +167,7 @@ $overrides['selected_items'] = $selected_records;
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     try {
         if ($action === 'discover') {
-            $result = $module->discover(PROJECT_ID, $overrides);
+            $result = $module->discover($project_id, $form);
         } elseif ($action === 'fix') {
             if (empty($_POST['confirm_live_run'])) {
                 throw new \Exception("Live fix requires confirmation. Check the confirmation box and try again.");
