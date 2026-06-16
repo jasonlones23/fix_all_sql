@@ -405,7 +405,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             ?>
                             <option value="<?php echo htmlspecialchars($field); ?>"
                                 <?php echo in_array($field, $selectedFields) ? 'selected' : ''; ?>>
-                                <?php echo htmlspecialchars($field . ($label ? " - $label" : '')); ?>
+                                <?php echo htmlspecialchars($field); ?>
                             </option>
                         <?php endforeach; ?>
                     </select>
