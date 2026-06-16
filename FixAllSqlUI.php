@@ -357,7 +357,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 </style>
 
-$sqlFields = $this->sqlFields($project_id, []);
+<?php $sqlFields = $this->sqlFields($project_id, []); ?>
 
 <div class="fixallsql-wrap">
     <h3 class="fixallsql-title"><strong>Fix All SQL</strong></h3>
