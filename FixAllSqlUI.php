@@ -443,16 +443,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 <div class="fixallsql-field half">
                     <label for="scope_events">Events Selector</label>
+                    <?php
+                    $selectedEvents = $form['scope_events'] ?? [];
+                    $selectedEvents = is_array($selectedEvents) ? $selectedEvents : [];
+                    ?>
                     <select id="scope_events" name="scope_events[]" multiple="multiple" style="width:100%;">
-                        <?php foreach (\REDCap::getEventNames() as $event_id => $event_name): ?>
-                            <option value="<?php echo htmlspecialchars($event_name); ?>">
-                                <?php echo in_array($event_name, $selectedEvents) ? 'selected' : ''; ?>>
-                                <?php echo htmlspecialchars($event_name); ?>
+                        <?php foreach (\REDCap::getEventNames(true) as $eventName): ?>
+                            <option value="<?php echo htmlspecialchars($eventName); ?>"
+                                <?php echo in_array($eventName, $selectedEvents) ? 'selected' : ''; ?>>
+                                <?php echo htmlspecialchars($eventName); ?>
                             </option>
                         <?php endforeach; ?>
                     </select>
                     <span class="fixallsql-help">
-                        Optional. Select event names. Leave blank for no limit.
+                        Optional. Select events. Leave blank for no limit.
                     </span>
                 </div>
 
