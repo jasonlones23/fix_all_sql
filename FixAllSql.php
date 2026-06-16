@@ -347,6 +347,7 @@ class FixAllSql extends AbstractExternalModule
     {
         $Proj = $this->project();
 
+        $configuredFields = $overrides['scope_fields'] ?? '';
         $configuredEvents = $overrides['scope_events'] ?? '';
         $configuredInstruments = $overrides['scope_instruments'] ?? '';
         $configuredSpecificRecords = $overrides['specific_records'] ?? [];
@@ -371,6 +372,7 @@ class FixAllSql extends AbstractExternalModule
         $validInstruments = $this->resolveScopedInstruments($Proj, $scopeInstruments);
 
         return [
+            'scope_fields'      => $scopeFields,
             'scope_events'      => $scopeEvents,
             'scope_instruments' => $validInstruments,
             'event_ids'         => $resolvedEventIds,
@@ -474,6 +476,10 @@ class FixAllSql extends AbstractExternalModule
             $rawSql = trim((string)($meta['element_enum'] ?? ''));
 
             if (!empty($options['scope_instruments']) && !in_array($form, $options['scope_instruments'], true)) {
+                continue;
+            }
+            
+            if (!empty($options['scope_fields']) && !in_array($field, $options['scope_fields'], true)) {
                 continue;
             }
 
@@ -797,21 +803,13 @@ class FixAllSql extends AbstractExternalModule
     private function discoverList($project_id, $Proj, array $sqlFields, array $options, array $records)
     {
         $items = [];
-        $recordsSeen = [];        
+        $recordsSeen = [];
 
         $discrepancyCount = 0;
         $limit            = (int)($options['discrepancy_limit'] ?? 1000);
         $hitLimit         = false;
 
-        if (!empty($options['scope_fields'])) {
-            $allowedFields = array_flip($options['scope_fields']);
-
-            $sqlFields = array_filter($sqlFields, function ($sf) use ($allowedFields) {
-                return isset($allowedFields[$sf['field']]);
-            });
-        }
-        
-        $eventIds = $options['event_ids'];
+        $eventIds = $options['event_ids'];    
 
         foreach ($records as $record) {
             $recordsSeen[] = $record;
@@ -845,12 +843,6 @@ class FixAllSql extends AbstractExternalModule
                             continue;
                         }
                         
-                        $this->log("raw_sql: " . $sf['raw_sql']);
-                        $this->log("isSingleValueSqlQuery: " . ($this->isSingleValueSqlQuery($sf['raw_sql']) ? 'true' : 'false'));
-                        $this->log("enum: " . print_r($enum, true));
-                        $this->log($field . " enum: " . $Proj->metadata[$field]['element_enum']);
-
-                        // Collapse duplicate comma-separated values like "A, A"
                         if (strpos($enum, ',') !== false) {
                             $parts = array_map('trim', explode(',', $enum));
                             $unique = array_values(array_unique($parts));
@@ -859,14 +851,14 @@ class FixAllSql extends AbstractExternalModule
                                 $enum = $unique[0];
                             }
                         }
-                        
+                                                
                         if ($this->isSingleValueSqlQuery($sf['raw_sql'])) {
-
+                            
                             $parsed = \parseEnum($enum);
 
                             if (is_array($parsed) && !empty($parsed)) {
                                 $values = array_values(array_unique(array_map('strval', array_keys($parsed))));
-                                
+
                                 if (count($values) === 1) {
                                     $singleValue = $values[0];
                                 } else {
@@ -879,17 +871,15 @@ class FixAllSql extends AbstractExternalModule
                             if ($singleValue === '') {
                                 continue;
                             }
-                            
-                            $this->log("single-value enum raw: " . print_r($enum, true));
-                            $this->log("single-value parsed: " . print_r($parsed, true));
-                            $this->log("single-value chosen: " . print_r($singleValue, true));
 
                             $resolved = [
                                 'ok'     => true,
                                 'value'  => $singleValue,
                                 'reason' => 'single_value_query',
                             ];
+
                         } else {
+
                             $parsed = \parseEnum($enum);
 
                             if (!is_array($parsed) || empty($parsed)) {
@@ -901,8 +891,8 @@ class FixAllSql extends AbstractExternalModule
                                 $options['selection_mode'],
                                 $current
                             );
-                        }            
-                        
+                        }
+
                         if (empty($resolved['ok'])) {
                             $discrepancyCount++;
 
@@ -927,12 +917,12 @@ class FixAllSql extends AbstractExternalModule
 
                             continue;
                         }
-
-                        $expected = (string)$resolved['value'];
+                        
+                        $expected = isset($resolved['value']) ? (string)$resolved['value'] : '';
 
                         $currentNorm  = trim((string)$current);
                         $expectedNorm = trim((string)$expected);
-                             
+
                         if ($currentNorm !== $expectedNorm) {
                             $discrepancyCount++;
 
@@ -946,7 +936,7 @@ class FixAllSql extends AbstractExternalModule
                                 'current'           => $current,
                                 'expected'          => $expected,
                                 'raw_sql'           => $sf['raw_sql'],
-                                'reason'            => ($current === '' ? 'empty' : 'mismatch'),
+                                'reason'            => ($currentNorm === '' ? 'empty' : 'mismatch'),
                                 'selection_reason'  => $resolved['reason'],
                                 'status'            => 'fixable',
                             ];
@@ -965,7 +955,7 @@ class FixAllSql extends AbstractExternalModule
             'count'   => $discrepancyCount,
             'items'   => $items,
             'records' => array_values(array_unique($recordsSeen)),
-            'hit_processing_limit' => $hitProcessingLimit,
+            'hit_processing_limit' => $hitLimit,
         ];
     }
 
