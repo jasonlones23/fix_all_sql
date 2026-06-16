@@ -803,6 +803,14 @@ class FixAllSql extends AbstractExternalModule
         $limit            = (int)($options['discrepancy_limit'] ?? 1000);
         $hitLimit         = false;
 
+        if (!empty($options['scope_fields'])) {
+            $allowedFields = array_flip($options['scope_fields']);
+
+            $sqlFields = array_filter($sqlFields, function ($sf) use ($allowedFields) {
+                return isset($allowedFields[$sf['field']]);
+            });
+        }
+        
         $eventIds = $options['event_ids'];
 
         foreach ($records as $record) {
