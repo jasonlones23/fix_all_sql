@@ -120,6 +120,7 @@ $defaults = [
  * Form values:
  */
 $form = [
+    'scope_fields' => isset($_POST['scope_fields']) ? (array)$_POST['scope_fields'] : [],
     'scope_instruments' => $_POST['scope_instruments'] ?? '',
     'scope_events'      => $_POST['scope_events'] ?? '',
     'specific_records'  => is_array($_POST['specific_records'] ?? null) ? $_POST['specific_records'] : [],
@@ -371,7 +372,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <br>
     <div class="fixallsql-card">
         <form method="post">
-            <div class="fixallsql-grid">
+            <div class="fixallsql-grid">             
                 <div class="fixallsql-field half">
                     <label for="scope_instruments">Instruments Limit</label>
                     <input
@@ -387,16 +388,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 </div>
                 
                 <div class="fixallsql-field half">
-                    <label for="scope_events">Events Limit</label>
-                    <input
-                        type="text"
-                        id="scope_events"
-                        name="scope_events"
-                        value="<?= $h($form['scope_events']) ?>"
-                        placeholder="e.g. event_1_arm_1"
+                    <label for="scope_fields">Field Selector</label>
+                    <?php $selectedFields = $form['scope_fields'] ?? []; ?>
+                    <select
+                        id="scope_fields"
+                        name="scope_fields[]"
+                        multiple="multiple"
+                        style="width:100%;"
                     >
+                        <?php foreach ($sqlFields as $sf): ?>
+                            <?php
+                                $field = $sf['field'];
+                                $label = $Proj->metadata[$field]['element_label'] ?? '';
+                            ?>
+                            <option value="<?php echo htmlspecialchars($field); ?>"
+                                <?php echo in_array($field, $selectedFields) ? 'selected' : ''; ?>>
+                                <?php echo htmlspecialchars($field . ($label ? " - $label" : '')); ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
                     <span class="fixallsql-help">
-                        Optional. Enter comma-separated unique event names. Leave blank for no limit.
+                        Optional. Select individual SQL fields. Leave blank for all fields.
                     </span>
                 </div>
 
@@ -424,16 +436,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 </div>
 
                 <div class="fixallsql-field half">
-                    <label for="selection_mode">Selection Mode</label>
-                    <select id="selection_mode" name="selection_mode">
-                        <option value="keep_if_valid" <?= $selected($form['selection_mode'], 'keep_if_valid') ?>>keep if valid</option>
-                        <option value="first" <?= $selected($form['selection_mode'], 'first') ?>>first</option>
-                        <option value="min" <?= $selected($form['selection_mode'], 'min') ?>>min</option>
-                        <option value="max" <?= $selected($form['selection_mode'], 'max') ?>>max</option>
-                        <option value="none" <?= $selected($form['selection_mode'], 'none') ?>>none</option>
-                    </select>
+                    <label for="scope_events">Events Limit</label>
+                    <input
+                        type="text"
+                        id="scope_events"
+                        name="scope_events"
+                        value="<?= $h($form['scope_events']) ?>"
+                        placeholder="e.g. event_1_arm_1"
+                    >
                     <span class="fixallsql-help">
-                        Used when SQL returns multiple possible values.
+                        Optional. Enter comma-separated unique event names. Leave blank for no limit.
                     </span>
                 </div>
 
@@ -453,16 +465,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 </div>
 
                 <div class="fixallsql-field half">
-                    <strong>Selection Mode Key:</strong>
-                        <ul style="margin:6px 0 0 18px; padding:0;">
-                            <li><strong>keep if valid</strong> — keep the current value if it is one of the SQL return values; otherwise leave unresolved</li>
-                            <li><strong>first</strong> — use the first SQL return value</li>
-                            <li><strong>min</strong> — use the lowest SQL return value</li>
-                            <li><strong>max</strong> — use the highest SQL return value</li>
-                            <li><strong>none</strong> — do not auto-select a value when SQL returns multiple values</li>
-                        </ul>
+                    <label for="selection_mode">Selection Mode</label>
+                    <select id="selection_mode" name="selection_mode">
+                        <option value="keep_if_valid" <?= $selected($form['selection_mode'], 'keep_if_valid') ?>>keep if valid</option>
+                        <option value="first" <?= $selected($form['selection_mode'], 'first') ?>>first</option>
+                        <option value="min" <?= $selected($form['selection_mode'], 'min') ?>>min</option>
+                        <option value="max" <?= $selected($form['selection_mode'], 'max') ?>>max</option>
+                        <option value="none" <?= $selected($form['selection_mode'], 'none') ?>>none</option>
+                    </select>
+                    <span class="fixallsql-help">
+                        Used when SQL returns multiple possible values.
                     </span>
-                </div>       
+                </div>      
                 
                 <div class="fixallsql-field half">                    
                     <div class="fixallsql-actions">
@@ -479,6 +493,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             I understand running 'Fix SQL Issues' will write data.
                         </label>
                     </div>
+                </div>
+
+                <div class="fixallsql-field half">
+                    <strong>Selection Mode Key:</strong>
+                        <ul style="margin:6px 0 0 18px; padding:0;">
+                            <li><strong>keep if valid</strong> — keep the current value if it is one of the SQL return values; otherwise leave unresolved</li>
+                            <li><strong>first</strong> — use the first SQL return value</li>
+                            <li><strong>min</strong> — use the lowest SQL return value</li>
+                            <li><strong>max</strong> — use the highest SQL return value</li>
+                            <li><strong>none</strong> — do not auto-select a value when SQL returns multiple values</li>
+                        </ul>
+                    </span>
                 </div>
             </div>
         </form>
@@ -665,6 +691,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <script>
     $(function () {
         console.log('FixAllSql JS loaded');
+
+        $('#scope_fields').select2({
+            width: '100%',
+            placeholder: 'All fields',
+            allowClear: true
+        });
+        
         if ($.fn.select2) {
             $('#specific_records').select2({
                 width: '100%',
