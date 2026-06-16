@@ -347,7 +347,7 @@ class FixAllSql extends AbstractExternalModule
     {
         $Proj = $this->project();
 
-        $configuredFields = $overrides['scope_fields'] ?? '';
+        $configuredFields = $overrides['scope_fields'] ?? [];
         $configuredEvents = $overrides['scope_events'] ?? '';
         $configuredInstruments = $overrides['scope_instruments'] ?? '';
         $configuredSpecificRecords = $overrides['specific_records'] ?? [];
@@ -356,8 +356,10 @@ class FixAllSql extends AbstractExternalModule
         $configuredRecordLimit = (int)($overrides['discrepancy_limit'] ?? 0);
 
         $scopeEvents = $this->normalizeCsvList($configuredEvents);
-        $scopeInstruments = $this->normalizeCsvList($configuredInstruments);
-        $scopeFields = array_values(array_filter(array_map('strval', (array)$configuredFields)));
+        $scopeInstruments = $this->normalizeCsvList($configuredInstruments);  
+        $scopeFields = is_array($configuredFields)
+            ? array_values(array_filter(array_map('strval', $configuredFields)))
+            : [];
 
         $allowedSelectionModes = ['keep_if_valid', 'first', 'min', 'max', 'none'];
         $selectionMode = trim((string)$configuredSelection);
