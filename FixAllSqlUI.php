@@ -373,7 +373,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <form method="post">
             <div class="fixallsql-grid">
                 <div class="fixallsql-field half">
-                    <label for="scope_instruments">Limit to instruments</label>
+                    <label for="scope_instruments">Instruments Limit</label>
                     <input
                         type="text"
                         id="scope_instruments"
@@ -382,12 +382,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         placeholder="e.g. demographics, visit_form"
                     >
                     <span class="fixallsql-help">
-                        Optional. Comma-separated instrument names.
+                        Optional. Enter comma-separated instrument names. Leave blank for no limit.
                     </span>
                 </div>
                 
                 <div class="fixallsql-field half">
-                    <label for="scope_events">Limit to events</label>
+                    <label for="scope_events">Events Limit</label>
                     <input
                         type="text"
                         id="scope_events"
@@ -396,12 +396,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         placeholder="e.g. event_1_arm_1"
                     >
                     <span class="fixallsql-help">
-                        Optional. Comma-separated unique event names.
+                        Optional. Enter comma-separated unique event names. Leave blank for no limit.
                     </span>
                 </div>
 
                 <div class="fixallsql-field half">
-                    <label for="specific_records">Specific records</label>
+                    <label for="specific_records">Record Selectors</label>
                     <select
                         id="specific_records"
                         name="specific_records[]"
@@ -419,12 +419,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         style="width:100%; margin-top:6px;"
                     >
                     <span class="fixallsql-help">
-                        Optional. Enter individual records or ranges. Overrides dropdown if used.
+                        Optional. Enter individual records or ranges. Overrides dropdown selector, if used.
                     </span>
                 </div>
 
                 <div class="fixallsql-field half">
-                    <label for="selection_mode">Selection mode</label>
+                    <label for="selection_mode">Selection Mode</label>
                     <select id="selection_mode" name="selection_mode">
                         <option value="keep_if_valid" <?= $selected($form['selection_mode'], 'keep_if_valid') ?>>keep if valid</option>
                         <option value="first" <?= $selected($form['selection_mode'], 'first') ?>>first</option>
@@ -453,7 +453,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 </div>
 
                 <div class="fixallsql-field half">
-                    <strong>Selection mode:</strong>
+                    <strong>Selection Mode Key:</strong>
                         <ul style="margin:6px 0 0 18px; padding:0;">
                             <li><strong>keep if valid</strong> — keep the current value if it is one of the SQL return values; otherwise leave unresolved</li>
                             <li><strong>first</strong> — use the first SQL return value</li>
@@ -476,7 +476,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                         <label style="font-weight:normal; margin:0 6px 0 12px;">
                             <input type="checkbox" name="confirm_live_run" value="1" <?= $checked($form['confirm_live_run']) ?>>
-                            I understand live fix will write data
+                            I understand running 'Fix SQL Issues' will write data.
                         </label>
                     </div>
                 </div>
