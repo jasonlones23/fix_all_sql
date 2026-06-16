@@ -22,18 +22,12 @@ class FixAllSql extends AbstractExternalModule
 
         $Proj = $this->project();
         $options = $this->getRunOptions($project_id, $overrides);
-        $this->log("DEBUG scope_fields: " . print_r($options['scope_fields'], true));
 
-        $this->log("=== Fix All SQL: Discover Start ===");
         $this->log("Effective options: " . print_r($options, true));
 
         $sqlFields = $this->sqlFields($project_id, $options);
-        $this->log("SQL fields found: " . count($sqlFields));
 
         if (empty($sqlFields)) {
-            $this->log("No SQL fields found for this project/scope.");
-            $this->log("=== Fix All SQL: Discover End ===");
-
             return [
                 'count'           => 0,
                 'sample'          => [],
@@ -44,20 +38,13 @@ class FixAllSql extends AbstractExternalModule
         }
         
         $records = $this->getTargetRecords($project_id, $options);
-        $this->log("Target record count: " . count($records));
-        error_log("DEBUG target record count: " . count($records));
-        error_log("DEBUG discrepancy_limit value: " . (int)($options['discrepancy_limit'] ?? 0));
-
+        
         $result = $this->discoverList($project_id, $Proj, $sqlFields, $options, $records);
 
-        $this->log("Discrepancies found: " . $result['count']);
         if (!empty($result['items'])) {
             foreach (array_slice($result['items'], 0, 10) as $sample) {
-                $this->log("Discrepancy sample: " . print_r($sample, true));
             }
         }
-
-        $this->log("=== Fix All SQL: Discover End ===");
 
         return [
             'count'           => $result['count'],
@@ -80,15 +67,9 @@ class FixAllSql extends AbstractExternalModule
             throw new \Exception("simulate_only is enabled/effective—disable it to perform writes.");
         }
 
-        $this->log("=== Fix All SQL: Fix Start ===");
-        $this->log("Effective options: " . print_r($options, true));
-
         $sqlFields = $this->sqlFields($project_id, $options);
-        $this->log("SQL fields found: " . count($sqlFields));
 
         if (empty($sqlFields)) {
-            $this->log("No SQL fields found for this project/scope.");
-            $this->log("=== Fix All SQL: Fix End ===");
 
             return [
                 'records_scanned' => 0,
@@ -103,7 +84,6 @@ class FixAllSql extends AbstractExternalModule
         }
 
         $records = $this->getTargetRecords($project_id, $options);
-        $this->log("Target record count: " . count($records));
 
         $discovered = $this->discoverList($project_id, $Proj, $sqlFields, $options, $records);  
                 
@@ -156,9 +136,6 @@ class FixAllSql extends AbstractExternalModule
         ];
 
         if (empty($discovered['items'])) {
-            $this->log("Nothing to fix.");
-            $this->log("=== Fix All SQL: Fix End ===");
-
             return $report;
         }
 
@@ -171,8 +148,6 @@ class FixAllSql extends AbstractExternalModule
             if (!empty($options['stop_after_limit']) 
                 && $options['discrepancy_limit'] > 0 
                 && $report['attempted'] >= $options['discrepancy_limit']) {
-
-                $this->log("Stopping early due to discrepancy limit");
                 break;
             }
 
@@ -307,10 +282,6 @@ class FixAllSql extends AbstractExternalModule
                 ];
             }
         }
-
-        $this->log("Fix All SQL summary: " . print_r($report, true));
-        $this->log("=== Fix All SQL: Fix End ===");
-
         return $report;
     }
 
