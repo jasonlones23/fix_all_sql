@@ -351,9 +351,9 @@ class FixAllSql extends AbstractExternalModule
 
         return [
             'scope_fields'      => $scopeFields,
-            'scope_events'      => $scopeEvents,
+            'scope_events'      => $event_ids,
             'scope_instruments' => $validInstruments,
-            'event_ids'         => !empty($eventIds) ? $eventIds : array_keys(\REDCap::getEventNames(true))
+            'event_ids'         => !empty($eventIds) ? $eventIds : array_keys(\REDCap::getEventNames(true)),
             'specific_records'  => $specificRecords,
             'simulate_only'     => !empty($configuredSimulate),
             'selection_mode'    => $selectionMode,
