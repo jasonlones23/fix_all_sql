@@ -467,12 +467,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 <div class="fixallsql-field half">
                     <label for="selection_mode">Selection Mode</label>
-                    <select id="selection_mode" name="selection_mode">
-                        <option value="keep_if_valid" <?= $selected($form['selection_mode'], 'keep_if_valid') ?>>keep if valid</option>
-                        <option value="first" <?= $selected($form['selection_mode'], 'first') ?>>first</option>
-                        <option value="min" <?= $selected($form['selection_mode'], 'min') ?>>min</option>
-                        <option value="max" <?= $selected($form['selection_mode'], 'max') ?>>max</option>
-                        <option value="none" <?= $selected($form['selection_mode'], 'none') ?>>none</option>
+                    <select id="selection_mode" name="selection_mode">                        
+                        <option value="keep_if_valid" <?= $selected(is_array($form) ? ($form['selection_mode'] ?? '') : '', 'keep_if_valid') ?>>keep if valid</option>
+                        <option value="first"        <?= $selected(is_array($form) ? ($form['selection_mode'] ?? '') : '', 'first') ?>>first</option>
+                        <option value="min"          <?= $selected(is_array($form) ? ($form['selection_mode'] ?? '') : '', 'min') ?>>min</option>
+                        <option value="max"          <?= $selected(is_array($form) ? ($form['selection_mode'] ?? '') : '', 'max') ?>>max</option>
+                        <option value="none"         <?= $selected(is_array($form) ? ($form['selection_mode'] ?? '') : '', 'none') ?>>none</option>
                     </select>
                     <span class="fixallsql-help">
                         Used when SQL returns multiple possible values.
