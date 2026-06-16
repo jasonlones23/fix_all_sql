@@ -140,7 +140,7 @@ $overrides = [
     'specific_records'  => array_values(array_filter(array_map('strval', $form['specific_records']))),
     'selection_mode'    => trim((string)$form['selection_mode']),
     'simulate_only'     => 0,
-    'discrepancy_limit'      => (int)($form['discrepancy_limit'] ?? 1000),
+    'discrepancy_limit' => (int)($form['discrepancy_limit'] ?? 1000),
     'stop_after_limit'  => !empty($_POST['stop_after_limit']),
 ];
 
