@@ -22,7 +22,7 @@ class FixAllSql extends AbstractExternalModule
 
         $Proj = $this->project();
         $options = $this->getRunOptions($project_id, $overrides);
-        error_log("DEBUG scope_fields: " . print_r($options['scope_fields'], true));
+        $this->log("DEBUG scope_fields: " . print_r($options['scope_fields'], true));
 
         $this->log("=== Fix All SQL: Discover Start ===");
         $this->log("Effective options: " . print_r($options, true));
