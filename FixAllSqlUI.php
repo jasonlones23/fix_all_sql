@@ -166,13 +166,13 @@ $overrides['selected_items'] = $selected_records;
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     try {
         if ($action === 'discover') {
-            $result = $module->discover($project_id, $overrides + $form);
+            $result = $module->discover($project_id, array_merge($form, $overrides));
         } elseif ($action === 'fix') {
             if (empty($_POST['confirm_live_run'])) {
                 throw new \Exception("Live fix requires confirmation. Check the confirmation box and try again.");
             }
 
-            $result = $module->fix($project_id, $overrides + $form);
+            $result = $module->fix($project_id, array_merge($form, $overrides));
         }
     } catch (\Throwable $e) {
         $error = $e->getMessage();
