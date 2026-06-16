@@ -373,11 +373,6 @@ $sqlFields = $this->sqlFields($project_id, []);
     <?php endif; ?>
     <br>
     <div class="fixallsql-card">
-        <?php
-        echo '<pre>';
-        var_dump(count($sqlFields));
-        echo '</pre>';
-        ?>    
         <form method="post">
             <div class="fixallsql-grid">             
                 <div class="fixallsql-field half">
