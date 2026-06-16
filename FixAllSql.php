@@ -328,7 +328,12 @@ class FixAllSql extends AbstractExternalModule
         $configuredRecordLimit = (int)($overrides['discrepancy_limit'] ?? 0);
 
         $scopeInstruments = is_array($configuredInstruments) ? $configuredInstruments : [];
-        $scopeEvents = is_array($configuredEvents) ? $configuredEvents : []; 
+        
+        $scopeEvents = is_array($configuredEvents) ? array_map('intval', $configuredEvents) : [];
+        $resolvedEventIds = !empty($scopeEvents)
+            ? $scopeEvents
+            : array_keys(\REDCap::getEventNames(true));
+
         $scopeFields = is_array($configuredFields)
             ? array_values(array_filter(array_map('strval', $configuredFields)))
             : [];
