@@ -490,7 +490,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         </button>
 
                         <label style="font-weight:normal; margin:0 6px 0 12px;">
-                            <input type="checkbox" name="confirm_live_run" value="1" <?= $checked($form['confirm_live_run']) ?>>
+                            <input type="checkbox" name="confirm_live_run" value="1" <?= $checked(is_array($form) ? ($form['confirm_live_run'] ?? 0) : 0) ?>>
                             I understand running 'Fix SQL Issues' will write data.
                         </label>
                     </div>
