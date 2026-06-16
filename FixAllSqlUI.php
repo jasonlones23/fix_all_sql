@@ -173,7 +173,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 throw new \Exception("Live fix requires confirmation. Check the confirmation box and try again.");
             }
 
-            $result = $module->fix(PROJECT_ID, $overrides);
+            $result = $module->fix($project_id, $overrides);
         }
     } catch (\Throwable $e) {
         $error = $e->getMessage();
