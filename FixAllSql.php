@@ -123,8 +123,8 @@ class FixAllSql extends AbstractExternalModule
                     && $report['attempted'] >= $options['discrepancy_limit']) {
                     break;
                 }
-
-                if (($item['status'] ?? '') !== 'fixable') {
+          
+                if (($item['expected'] ?? '') === '') {
                     $report['unchanged']++;
                     $report['details'][] = [
                         'record'            => $item['record'] ?? '',
@@ -133,7 +133,7 @@ class FixAllSql extends AbstractExternalModule
                         'repeat_instrument' => $item['repeat_instrument'] ?? '',
                         'field'             => $item['field'] ?? '',
                         'status'            => 'unchanged',
-                        'reason'            => 'skipped non-fixable discovery item',
+                        'reason'            => 'skipped item with empty expected value',
                     ];
                     continue;
                 }
