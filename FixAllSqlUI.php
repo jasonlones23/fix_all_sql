@@ -361,6 +361,7 @@ if (!empty($form['scope_instruments']) && is_array($form['scope_instruments'])) 
     $sqlFields = array_values(array_filter($sqlFields, function ($sf) use ($form) {
         return in_array($sf['form'], $form['scope_instruments'], true);
     }));
+}
 ?>
 
 <div class="fixallsql-wrap">
