@@ -66,11 +66,27 @@ class FixAllSql extends AbstractExternalModule
         if (!empty($options['simulate_only'])) {
             throw new \Exception("simulate_only is enabled/effective—disable it to perform writes.");
         }
+        
+        $rawItems = $overrides['selected_items'] ?? [];
 
-        $items = $overrides['selected_items'] ?? [];
+        if (!is_array($rawItems)) {
+            $rawItems = [];
+        }
 
-        if (!is_array($items)) {
-            $items = [];
+        $items = [];
+
+        foreach ($rawItems as $item) {
+            if (is_array($item)) {
+                $items[] = $item;
+                continue;
+            }
+
+            if (is_string($item) && trim($item) !== '') {
+                $decoded = json_decode($item, true);
+                if (is_array($decoded)) {
+                    $items[] = $decoded;
+                }
+            }
         }
 
         $recordsForLocking = array_values(array_unique(array_filter(array_map(function ($item) {
