@@ -456,11 +456,15 @@ class FixAllSql extends AbstractExternalModule
     
     private function getTargetRecords($project_id, array $options)
     {
-        $allRecords = $this->getAllProjectRecordIds($project_id); // whatever you already use here
-        $allRecords = array_values(array_map('strval', $allRecords));
+        $allRecords = \REDCap::getRecordIds($project_id);
+
+        $allRecords = is_array($allRecords)
+            ? array_values(array_map('strval', $allRecords))
+            : [];
 
         if (!empty($options['specific_records'])) {
-            $wanted = array_values(array_map('strval', $options['specific_records']));
+            $wanted = array_map('strval', $options['specific_records']);
+
             return array_values(array_intersect($allRecords, $wanted));
         }
 
