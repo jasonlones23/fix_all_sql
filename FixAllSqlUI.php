@@ -495,9 +495,6 @@ if (!empty($form['scope_instruments']) && is_array($form['scope_instruments'])) 
                     </span>
                 </div>
             </div>
-        </form>
-    </div>
-
     <?php if ($action === 'discover' && $result !== null): ?>
         <?php
             $sample = $result['sample'] ?? [];
@@ -682,7 +679,9 @@ if (!empty($form['scope_instruments']) && is_array($form['scope_instruments'])) 
                 </div>
             <?php endif; ?>
         </div>
-    <?php endif; ?>   
+    <?php endif; ?>
+     </form>
+    </div>
     <script>
     $(function () {
         console.log('FixAllSql JS loaded');
