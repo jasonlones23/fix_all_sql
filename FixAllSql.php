@@ -348,9 +348,13 @@ class FixAllSql extends AbstractExternalModule
             : [];
 
         $validInstruments = $this->resolveScopedInstruments($Proj, $scopeInstruments);
- 
+
         $allEventNames = \REDCap::getEventNames(true);
-        $allEventIds = is_array($allEventNames) ? array_keys($allEventNames) : [];
+
+        if (is_array($allEventNames) && !empty($allEventNames)) {
+            $allEventIds = array_keys($allEventNames);
+        } else {
+            $allEventIds = [null];
 
         return [
             'scope_fields'      => $scopeFields,
