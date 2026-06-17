@@ -356,7 +356,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 </style>
 
-<?php $sqlFields = $module->sqlFields($project_id, []); ?>
+<?php $sqlFields = $module->sqlFields($project_id, []);
+if (!empty($form['scope_instruments']) && is_array($form['scope_instruments'])) {
+    $sqlFields = array_values(array_filter($sqlFields, function ($sf) use ($form) {
+        return in_array($sf['form'], $form['scope_instruments'], true);
+    }));
+?>
 
 <div class="fixallsql-wrap">
     <h3 class="fixallsql-title"><strong>Fix All SQL</strong></h3>
