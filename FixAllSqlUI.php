@@ -237,10 +237,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     .fixallsql-field input[type="number"],
     .fixallsql-field select {
         width: 100%;
-        padding: 8px 10px;
+        height: 38px;
+        padding: 6px 10px;
         border: 1px solid #bbb;
         border-radius: 4px;
         background: #fff;
+        box-sizing: border-box;
     }
 
     .fixallsql-help {
