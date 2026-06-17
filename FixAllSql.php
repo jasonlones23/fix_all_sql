@@ -22,8 +22,10 @@ class FixAllSql extends AbstractExternalModule
 
         $Proj = $this->project();
         $options = $this->getRunOptions($project_id, $overrides);
-
-        $this->log("Effective options: " . print_r($options, true));
+        
+        $this->log("ENTERED fix()");
+        $this->log("fix overrides selected_items count: " . count($overrides['selected_items'] ?? []));
+        $this->log("fix overrides selected_items: " . print_r($overrides['selected_items'] ?? [], true));
 
         $sqlFields = $this->sqlFields($project_id, $options);
 
@@ -116,14 +118,7 @@ class FixAllSql extends AbstractExternalModule
 
         foreach ($items as $item) {
       
-            $this->log("---- FIX LOOP ----");
-
-            if (!is_array($item)) {
-                $this->log("SKIP: item not array", $item);
-                continue;
-            }
-
-            $this->log("Item", $item);
+            $this->log("FIX LOOP ITEM: " . print_r($item, true));
             
             if (!is_array($item)) {
                 continue;
