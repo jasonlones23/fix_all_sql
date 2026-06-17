@@ -354,6 +354,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     display: flex;
     align-items: center;
     }
+
+    .select2-hidden-accessible.select2-lazy {      
+        opacity: 1;
+        transition: opacity 0.1s ease-in;
+    }
+
+    .select2-lazy {
+        opacity: 0;
+    }
 </style>
 
 <?php $sqlFields = $module->sqlFields($project_id, []);
@@ -386,7 +395,7 @@ if (!empty($form['scope_instruments']) && is_array($form['scope_instruments'])) 
                     $selectedInstruments = $form['scope_instruments'] ?? [];
                     $selectedInstruments = is_array($selectedInstruments) ? $selectedInstruments : [];
                     ?>
-                    <select id="scope_instruments" name="scope_instruments[]" multiple="multiple" style="width:100%;">
+                    <select class="select2-lazy" id="scope_instruments" name="scope_instruments[]" multiple="multiple" style="width:100%;">
                         <?php foreach (\REDCap::getInstrumentNames() as $formName => $label): ?>
                             <option value="<?php echo htmlspecialchars($formName); ?>"
                                 <?php echo in_array($formName, $selectedInstruments) ? 'selected' : ''; ?>>
@@ -402,12 +411,7 @@ if (!empty($form['scope_instruments']) && is_array($form['scope_instruments'])) 
                 <div class="fixallsql-field half">
                     <label for="scope_fields">Field Selector</label>
                     <?php $selectedFields = $form['scope_fields'] ?? []; ?>
-                    <select
-                        id="scope_fields"
-                        name="scope_fields[]"
-                        multiple="multiple"
-                        style="width:100%;"
-                    >
+                    <select class="select2-lazy" id="scope_fields" name="scope_fields[]" multiple="multiple" style="width:100%;">
                         <?php foreach ($sqlFields as $sf): ?>
                             <?php
                                 $field = $sf['field'];
@@ -428,12 +432,7 @@ if (!empty($form['scope_instruments']) && is_array($form['scope_instruments'])) 
 
                 <div class="fixallsql-field half">
                     <label for="specific_records">Record Selectors</label>
-                    <select
-                        id="specific_records"
-                        name="specific_records[]"
-                        multiple="multiple"
-                        style="width:100%;"
-                    >
+                    <select class="select2-lazy" id="specific_records" name="specific_records[]" multiple="multiple" style="width:100%;">
                         <?= $recordOptionsHtml ?>
                     </select>                    
                     <input
@@ -451,13 +450,11 @@ if (!empty($form['scope_instruments']) && is_array($form['scope_instruments'])) 
 
                 <div class="fixallsql-field half">
                     <label for="scope_events">Events Selector</label>
-
                     <?php
                     $selectedEvents = $form['scope_events'] ?? [];
                     $selectedEvents = is_array($selectedEvents) ? $selectedEvents : [];
                     ?>
-
-                    <select id="scope_events" name="scope_events[]" multiple="multiple" style="width:100%;">
+                    <select class="select2-lazy" id="scope_events" name="scope_events[]" multiple="multiple" style="width:100%;">
                         <?php foreach (\REDCap::getEventNames(true) as $event_id => $eventName): ?>
                             <?php
                             // Adjust this if you already have a helper that returns instruments for an event
