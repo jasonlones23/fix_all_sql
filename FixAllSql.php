@@ -343,7 +343,7 @@ class FixAllSql extends AbstractExternalModule
                 }
             }
 
-            $specificRecords = array_values(array_unique($specificRecords));
+            $specificRecords = array_values(array_unique(array_map('strval', $specificRecords)));
         }
 
         $configuredSimulate = $overrides['simulate_only'] ?? 0;
@@ -456,16 +456,15 @@ class FixAllSql extends AbstractExternalModule
     
     private function getTargetRecords($project_id, array $options)
     {
-        $records = \Records::getRecordList($project_id, null, true);
-        $records = array_map('strval', array_values($records));
+        $allRecords = $this->getAllProjectRecordIds($project_id); // whatever you already use here
+        $allRecords = array_values(array_map('strval', $allRecords));
 
-        $specificRecords = array_map('strval', $options['specific_records_text'] ?? []);
-
-        if (!empty($specificRecords)) {
-            return array_values(array_intersect($records, $specificRecords));
+        if (!empty($options['specific_records'])) {
+            $wanted = array_values(array_map('strval', $options['specific_records']));
+            return array_values(array_intersect($allRecords, $wanted));
         }
 
-        return $records;
+        return $allRecords;
     }
 
     /** ---------------------------------------------------------------------
