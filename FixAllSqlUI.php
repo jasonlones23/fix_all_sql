@@ -108,6 +108,8 @@ foreach ($_POST['selected_records'] ?? [] as $json) {
     }
 }
 
+$overrides['selected_items'] = $selected_items
+
 $module->log("UI selected_records raw: " . print_r($_POST['selected_records'] ?? [], true));
 $module->log("UI selected_items decoded count: " . count($selected_items));
 $module->log("UI selected_items decoded: " . print_r($selected_items, true));
