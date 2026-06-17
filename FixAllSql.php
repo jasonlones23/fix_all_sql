@@ -58,6 +58,8 @@ class FixAllSql extends AbstractExternalModule
      */
     public function fix($project_id, array $overrides = [])
     {
+        $this->log("ENTERED fix()");
+
         $this->guard($project_id);
 
         $Proj = $this->project();
