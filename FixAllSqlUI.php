@@ -1,6 +1,10 @@
 <?php
 namespace OSU\FixAllSql;
 
+use ExternalModules\AbstractExternalModule;
+
+class FixAllSql extends AbstractExternalModule
+
 /** @var FixAllSql $module */
 
 $action = $_POST['action'] ?? null;
