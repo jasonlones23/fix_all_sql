@@ -559,11 +559,17 @@ if (!empty($form['scope_instruments']) && is_array($form['scope_instruments'])) 
                                 <tr data-record="<?= $h($record) ?>">
                                     <td>
                                         <?php
-                                        $value = $row['record'] . '|' .
-                                                $row['event_id'] . '|' .
-                                                ($row['instance'] ?? 1) . '|' .
-                                                $row['field'] . '|' .
-                                                ($row['expected'] ?? '');
+                                        $value = json_encode([
+                                            'record'            => $row['record'] ?? '',
+                                            'field'             => $row['field'] ?? '',
+                                            'form'              => $row['form'] ?? '',
+                                            'current'           => $row['current'] ?? '',
+                                            'expected'          => $row['expected'] ?? '',
+                                            'status'            => $row['status'] ?? '',
+                                            'event_id'          => $row['event_id'] ?? '',
+                                            'instance'          => $row['instance'] ?? 1,
+                                            'repeat_instrument' => $row['repeat_instrument'] ?? '',
+                                        ]);
                                         ?>
                                         <input
                                             type="checkbox"
