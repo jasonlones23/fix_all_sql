@@ -364,6 +364,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         opacity: 0;
         pointer-events: none;
         height: 38px;
+        transition: opacity 0.1s ease-in;
     }
 </style>
 
