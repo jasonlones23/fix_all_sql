@@ -68,12 +68,6 @@ class FixAllSql extends AbstractExternalModule
         $options = $this->getRunOptions($project_id, $overrides);
 
         if (!empty($options['simulate_only'])) {
-            throw new \Exception("simulate_only is enabled/effective—disable it to perform writes.");
-        }
-        
-        $rawItems = $overrides['selected_items'] ?? [];
-
-        if (!is_array($rawItems)) {
             $rawItems = [];
         }
 
@@ -93,9 +87,20 @@ class FixAllSql extends AbstractExternalModule
             }
         }
 
-        $recordsForLocking = array_values(array_unique(array_filter(array_map(function ($item) {
-                return is_array($item) ? (string)($item['record'] ?? '') : '';
-            }, $items))));
+        if (empty($items)) {
+            $sqlFields = $this->sqlFields($project_id, $options);
+            $records   = $this->getTargetRecords($project_id, $options);
+
+            $discovered = $this->discoverList($project_id, $Proj, $sqlFields, $options, $records);
+            $items = $discovered['items'] ?? [];
+        }
+            throw new \Exception("simulate_only is enabled/effective—disable it to perform writes.");
+        }
+
+        $rawItems = $overrides['selected_items'] ?? [];
+
+        $recordsForLocking = array_values(array_unique(array_filter(array_map(function ($item) {$recordsForLocking = array_values['record'] ?? '') : '';
+        }, $items))));
 
             $report = [
                 'records_scanned' => count($recordsForLocking),
