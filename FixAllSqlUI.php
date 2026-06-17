@@ -723,8 +723,6 @@ if (!empty($form['scope_instruments']) && is_array($form['scope_instruments'])) 
             placeholder: 'All fields',
             allowClear: true,
             closeOnSelect: false,
-            minimumInputLength: 1,
-            language: { inputTooShort: () => '' }
         });
 
         $('#scope_events').select2({
@@ -732,8 +730,6 @@ if (!empty($form['scope_instruments']) && is_array($form['scope_instruments'])) 
             placeholder: 'All events',
             allowClear: true,
             closeOnSelect: false,
-            minimumInputLength: 1,
-            language: { inputTooShort: () => '' }
         });
   
         const $instrumentSelect = $('#scope_instruments');
