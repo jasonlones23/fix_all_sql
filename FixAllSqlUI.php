@@ -582,6 +582,7 @@ if (!empty($form['scope_instruments']) && is_array($form['scope_instruments'])) 
                                         ?>
                                         <input
                                             type="checkbox"
+                                            name="selected_records[]"
                                             class="fix-record-checkbox"
                                             value="<?= $h($value) ?>"
                                         >
