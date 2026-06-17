@@ -800,9 +800,9 @@ class FixAllSql extends AbstractExternalModule
                     $field = $sf['field'];
                     $form  = $sf['form'];
 
-                    if (!$this->formAppliesToEvent($Proj, $form, $event_id)) {
-                        continue;
-                    }
+                    //if (!$this->formAppliesToEvent($Proj, $form, $event_id)) {
+                    //    continue;
+                    //}
 
                     $repeatConfig = $this->getRepeatConfig($event_id, $form);
                     $instances = $this->getInstancesForContext($project_id, $record, $event_id, $form);
