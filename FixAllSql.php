@@ -322,7 +322,7 @@ class FixAllSql extends AbstractExternalModule
         $configuredFields = $overrides['scope_fields'] ?? [];
         $configuredEvents = $overrides['scope_events'] ?? [];
         $configuredInstruments = $overrides['scope_instruments'] ?? '';
-        
+             
         $configuredSpecificRecordsText = $overrides['specific_records_text'] ?? '';
 
         $specificRecords = [];
@@ -330,7 +330,6 @@ class FixAllSql extends AbstractExternalModule
         if (is_string($configuredSpecificRecordsText) && trim($configuredSpecificRecordsText) !== '') {
             foreach (explode(',', $configuredSpecificRecordsText) as $part) {
                 $part = trim($part);
-
                 if ($part === '') continue;
 
                 if (strpos($part, '-') !== false) {
