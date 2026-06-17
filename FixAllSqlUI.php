@@ -354,17 +354,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     display: flex;
     align-items: center;
     }
-
-    .select2-hidden-accessible.select2-lazy {      
-        opacity: 1;
-        transition: opacity 0.1s ease-in;
-    }
-
-    .select2-lazy {
-        opacity: 0;
-        height: 38px;
-        transition: opacity 0.1s ease-in;
-    }
 </style>
 
 <?php $sqlFields = $module->sqlFields($project_id, []);
@@ -397,7 +386,7 @@ if (!empty($form['scope_instruments']) && is_array($form['scope_instruments'])) 
                     $selectedInstruments = $form['scope_instruments'] ?? [];
                     $selectedInstruments = is_array($selectedInstruments) ? $selectedInstruments : [];
                     ?>
-                    <select class="select2-lazy" id="scope_instruments" name="scope_instruments[]" multiple="multiple" style="width:100%;">
+                    <select id="scope_instruments" name="scope_instruments[]" multiple="multiple" style="width:100%;">
                         <?php foreach (\REDCap::getInstrumentNames() as $formName => $label): ?>
                             <option value="<?php echo htmlspecialchars($formName); ?>"
                                 <?php echo in_array($formName, $selectedInstruments) ? 'selected' : ''; ?>>
@@ -413,7 +402,7 @@ if (!empty($form['scope_instruments']) && is_array($form['scope_instruments'])) 
                 <div class="fixallsql-field half">
                     <label for="scope_fields">Field Selector</label>
                     <?php $selectedFields = $form['scope_fields'] ?? []; ?>
-                    <select class="select2-lazy" id="scope_fields" name="scope_fields[]" multiple="multiple" style="width:100%;">
+                    <select id="scope_fields" name="scope_fields[]" multiple="multiple" style="width:100%;">
                         <?php foreach ($sqlFields as $sf): ?>
                             <?php
                                 $field = $sf['field'];
@@ -434,7 +423,7 @@ if (!empty($form['scope_instruments']) && is_array($form['scope_instruments'])) 
 
                 <div class="fixallsql-field half">
                     <label for="specific_records">Record Selectors</label>
-                    <select class="select2-lazy" id="specific_records" name="specific_records[]" multiple="multiple" style="width:100%;">
+                    <select id="specific_records" name="specific_records[]" multiple="multiple" style="width:100%;">
                         <?= $recordOptionsHtml ?>
                     </select>                    
                     <input
@@ -456,7 +445,7 @@ if (!empty($form['scope_instruments']) && is_array($form['scope_instruments'])) 
                     $selectedEvents = $form['scope_events'] ?? [];
                     $selectedEvents = is_array($selectedEvents) ? $selectedEvents : [];
                     ?>
-                    <select class="select2-lazy" id="scope_events" name="scope_events[]" multiple="multiple" style="width:100%;">
+                    <select id="scope_events" name="scope_events[]" multiple="multiple" style="width:100%;">
                         <?php foreach (\REDCap::getEventNames(true) as $event_id => $eventName): ?>
                             <?php
                             // Adjust this if you already have a helper that returns instruments for an event
@@ -720,56 +709,39 @@ if (!empty($form['scope_instruments']) && is_array($form['scope_instruments'])) 
     <script>
     $(function () {
         console.log('FixAllSql JS loaded');
-  
-        function initSelect2Once($el, config) {
-            if (!$el.hasClass('select2-hidden-accessible')) {
-                $el.select2(config);
-
-                $el.css({
-                    opacity: 1,
-                    pointerEvents: 'auto'
-                });
-            }
-        }
-     
-        $('#scope_instruments').one('focus', function () {
-            initSelect2Once($(this), {
-                width: '100%',
-                placeholder: 'All instruments',
-                allowClear: true,
-                closeOnSelect: false,
-                minimumInputLength: 1
-            });
+        
+        $('#scope_instruments').select2({
+            width: '100%',
+            placeholder: 'All instruments',
+            allowClear: true,
+            closeOnSelect: false
         });
 
-        $('#scope_fields').one('focus', function () {
-            initSelect2Once($(this), {
-                width: '100%',
-                placeholder: 'All fields',
-                allowClear: true,
-                closeOnSelect: false,
-                minimumInputLength: 1
-            });
+        $('#scope_fields').select2({
+            width: '100%',
+            placeholder: 'All fields',
+            allowClear: true,
+            closeOnSelect: false,
+            minimumInputLength: 1,
+            language: { inputTooShort: () => '' }
         });
 
-        $('#scope_events').one('focus', function () {
-            initSelect2Once($(this), {
-                width: '100%',
-                placeholder: 'All events',
-                allowClear: true,
-                closeOnSelect: false,
-                minimumInputLength: 1
-            });
+        $('#scope_events').select2({
+            width: '100%',
+            placeholder: 'All events',
+            allowClear: true,
+            closeOnSelect: false,
+            minimumInputLength: 1,
+            language: { inputTooShort: () => '' }
         });
 
-        $('#specific_records').one('focus', function () {
-            initSelect2Once($(this), {
-                width: '100%',
-                placeholder: 'Select one or more records',
-                allowClear: true,
-                closeOnSelect: false,
-                minimumInputLength: 1
-            });
+        $('#specific_records').select2({
+            width: '100%',
+            placeholder: 'Select one or more records',
+            allowClear: true,
+            closeOnSelect: false,
+            minimumInputLength: 1,
+            language: { inputTooShort: () => '' }
         });
   
         const $instrumentSelect = $('#scope_instruments');
