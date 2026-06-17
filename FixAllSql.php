@@ -48,10 +48,6 @@ class FixAllSql extends AbstractExternalModule
      */
     public function fix($project_id, array $overrides = [])
     {
-        $this->log("ENTERED fix()");
-        $this->log("fix overrides selected_items count: " . count($overrides['selected_items'] ?? []));
-        $this->log("fix overrides selected_items: " . print_r($overrides['selected_items'] ?? [], true));
-
         $this->guard($project_id);
 
         $Proj = $this->project();
@@ -210,15 +206,6 @@ class FixAllSql extends AbstractExternalModule
                     $instance
                 );
              
-                $this->log("Before save", [
-                    'record' => $record,
-                    'field' => $field,
-                    'event_id' => $event_id,
-                    'instance' => $instance,
-                    'current' => $currentNorm,
-                    'expected' => $expectedNorm,
-                ]);
-
                 $saveResult = \REDCap::saveData(
                     $project_id,
                     'json',
@@ -234,11 +221,7 @@ class FixAllSql extends AbstractExternalModule
 
                 $afterNorm    = trim((string)$after);
                 $expectedNorm = trim((string)$expected);
-
-                $this->log("After value", [
-                    'after' => $afterNorm,
-                ]);
-                
+              
                 if ($afterNorm === $expectedNorm) {
                     $report['fixed']++;
                     $report['details'][] = [
@@ -821,8 +804,8 @@ class FixAllSql extends AbstractExternalModule
         $limit            = (int)($options['discrepancy_limit'] ?? 1000);
         $hitLimit         = false;
 
-        $eventIds = !empty($options['event_ids']) ? $options['event_ids'] : [0];    
-
+        $eventIds = !empty($options['event_ids']) ? $options['event_ids'] : array_keys($Proj->eventInfo);
+   
         foreach ($records as $record) {
             $recordsSeen[] = $record;
 
