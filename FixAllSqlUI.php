@@ -33,50 +33,6 @@ $checked = function ($value) {
     return !empty($value) ? 'checked' : '';
 };
 
-$recordOptionsHtml = '';
-$allRecords = \Records::getRecordList(PROJECT_ID, null, true);
-$selectedRecords = $_POST['specific_records'] ?? [];
-if (!is_array($selectedRecords)) {
-    $selectedRecords = [$selectedRecords];
-}
-$selectedRecords = array_map('strval', $selectedRecords);
-
-foreach ($allRecords as $record) {
-    $record = (string)$record;
-    $isSelected = in_array($record, $selectedRecords, true) ? 'selected' : '';
-    $recordOptionsHtml .= '<option value="' . $h($record) . '" ' . $isSelected . '>' . $h($record) . '</option>';
-}
-
-/**
- * Record picker HTML
- */
-$recordPickerHtml = '';
-
-if (method_exists('\Records', 'renderRecordListAutocompleteDropdown')) {
-    try {
-        // Common pattern in some REDCap versions
-        $recordPickerHtml = \Records::renderRecordListAutocompleteDropdown(PROJECT_ID, 'specific_record', $form['specific_record']);
-    } catch (\Throwable $e1) {
-        try {
-            // Alternate pattern in some REDCap versions
-            $recordPickerHtml = \Records::renderRecordListAutocompleteDropdown('specific_record', $form['specific_record']);
-        } catch (\Throwable $e2) {
-            $recordPickerHtml = '';
-        }
-    }
-}
-
-if ($recordPickerHtml === '') {
-    $recordPickerHtml = '
-        <input
-            type="text"
-            id="specific_record"
-            name="specific_record"
-            value="' . $h($form['specific_record']) . '"
-            placeholder="Enter a record ID"
-        >';
-}
-
 /**
  * Parse range requests
  */
@@ -123,7 +79,7 @@ $form = [
     'scope_fields' => isset($_POST['scope_fields']) ? (array)$_POST['scope_fields'] : [],  
     'scope_instruments' => isset($_POST['scope_instruments']) ? (array)$_POST['scope_instruments'] : [],
     'scope_events'      => isset($_POST['scope_events']) ? (array)$_POST['scope_events'] : [],
-    'specific_records'  => is_array($_POST['specific_records_text'] ?? null) ? $_POST['specific_records_text'] : [],
+    'specific_records_text' => $_POST['specific_records_text'] ?? '',
     'selection_mode'    => $_POST['selection_mode'] ?? ($defaults['selection_mode'] ?: FixAllSql::DEFAULT_SELECTION_MODE),
     'confirm_live_run'  => isset($_POST['confirm_live_run']) ? 1 : 0, 
     'discrepancy_limit' => isset($_POST['discrepancy_limit']) ? (int)$_POST['discrepancy_limit'] : 1000,
@@ -132,21 +88,16 @@ $form = [
 /**
  * Runtime overrides passed to the module
  */
-$rangeInput = $_POST['record_range'] ?? '';
-
 $overrides = [
     'scope_instruments' => $form['scope_instruments'],
     'scope_events'      => $form['scope_events'],
+    'scope_fields'      => $form['scope_fields'],
     'specific_records_text' => (string)($form['specific_records_text'] ?? ''),
     'selection_mode'    => trim((string)$form['selection_mode']),
     'simulate_only'     => 0,
     'discrepancy_limit' => (int)($form['discrepancy_limit'] ?? 1000),
     'stop_after_limit'  => !empty($_POST['stop_after_limit']),
 ];
-
-if (!empty($rangeInput)) {
-    $overrides['specific_records'] = parseRecordRange($rangeInput);
-}
 
 $selected_records = $_POST['selected_records'] ?? [];
 
