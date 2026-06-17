@@ -422,20 +422,22 @@ if (!empty($form['scope_instruments']) && is_array($form['scope_instruments'])) 
                 </div>
 
                 <div class="fixallsql-field half">
-                    <label for="specific_records">Record Selectors</label>
-                    <select id="specific_records" name="specific_records[]" multiple="multiple" style="width:100%;">
-                        <?= $recordOptionsHtml ?>
-                    </select>                    
-                    <input
-                        type="text"
-                        id="record_range"
-                        name="record_range"
-                        value="<?= $h($_POST['record_range'] ?? '') ?>"
-                        placeholder="e.g. 1001-1050, 2001, 3000-3010"
-                        style="width:100%; margin-top:6px;"
-                    >
+                    <label for="specific_records">Record Selector</label>                
+                    <?php
+                        $selectedRecords = $form['specific_records'] ?? [];
+                        $selectedRecords = is_array($selectedRecords) ? $selectedRecords : [];
+                        $value = htmlspecialchars(implode(',', $selectedRecords));
+                        ?>
+                        <input
+                            type="text"
+                            id="specific_records"
+                            name="specific_records_text"
+                            value="<?php echo $value; ?>"
+                            style="width:100%;"
+                            placeholder="e.g. 1001,1002,1003"
+                        >
                     <span class="fixallsql-help">
-                        Optional. Enter individual records or ranges. Overrides dropdown selector, if used.
+                        Optional. Enter record IDs separated by commas.
                     </span>
                 </div>
 
