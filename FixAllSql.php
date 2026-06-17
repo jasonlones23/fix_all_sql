@@ -354,7 +354,7 @@ class FixAllSql extends AbstractExternalModule
 
         return [
             'scope_fields'      => $scopeFields,
-            'scope_events'      => $event_ids,
+            'scope_events'      => $eventIds,
             'scope_instruments' => $validInstruments,
             'event_ids'         => !empty($eventIds) ? $eventIds : $allEventIds,
             'specific_records'  => $specificRecords,
