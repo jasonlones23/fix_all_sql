@@ -108,19 +108,6 @@ foreach ($_POST['selected_records'] ?? [] as $json) {
     }
 }
 
-$overrides['selected_items'] = $selected_items;
-
-if (!is_array($selected_records)) {
-    $selected_records = [$selected_records];
-}
-
-$selected_records = array_values(array_filter(array_map('strval', $selected_records)));
-
-if (!empty($selected) && !empty($discovered['items']) && count($discovered['items']) > 1) {
-    $discovered['items'] = [ $discovered['items'][0] ];
-}
-
-// Pass selected discrepancy items to fix()
 $overrides['selected_items'] = $selected_records;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
