@@ -519,7 +519,7 @@ if (!empty($form['scope_instruments']) && is_array($form['scope_instruments'])) 
             <?php if ($count === 0): ?>
                 <p><strong>No discrepancies found.</strong></p>
             <?php else: ?>                
-                <?php if (!empty($results['hit_limit'])): ?>
+                <?php if (!empty($result['hit_limit'])): ?>
                     <div class="fixallsql-limit-note">
                         Showing up to <?php echo (int)$options['discrepancy_limit']; ?> discrepancies. Additional issues may exist.
                     </div>
