@@ -354,7 +354,8 @@ class FixAllSql extends AbstractExternalModule
         if (is_array($allEventNames) && !empty($allEventNames)) {
             $allEventIds = array_keys($allEventNames);
         } else {
-            $allEventIds = [null];
+            $allEventIds = [];
+        }
 
         return [
             'scope_fields'      => $scopeFields,
@@ -794,7 +795,7 @@ class FixAllSql extends AbstractExternalModule
         $limit            = (int)($options['discrepancy_limit'] ?? 1000);
         $hitLimit         = false;
 
-        $eventIds = $options['event_ids'];    
+        $eventIds = !empty($options['event_ids']) ? $options['event_ids'] : [0];    
 
         foreach ($records as $record) {
             $recordsSeen[] = $record;
