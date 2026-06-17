@@ -322,7 +322,17 @@ class FixAllSql extends AbstractExternalModule
         $configuredFields = $overrides['scope_fields'] ?? [];
         $configuredEvents = $overrides['scope_events'] ?? [];
         $configuredInstruments = $overrides['scope_instruments'] ?? '';
-        $configuredSpecificRecords = $overrides['specific_records'] ?? [];
+        
+        $configuredSpecificRecordsText = $overrides['specific_records'] ?? '';
+
+        $specificRecords = [];
+
+        if (is_string($configuredSpecificRecordsText) && trim($configuredSpecificRecordsText) !== '') {
+            $specificRecords = array_values(array_filter(array_map(function ($val) {
+                return trim((string)$val);
+            }, explode(',', $configuredSpecificRecordsText))));
+        }
+        
         $configuredSimulate = $overrides['simulate_only'] ?? 0;
         $configuredSelection = $overrides['selection_mode'] ?? $this->getProjectSetting('selection_mode');
         $configuredRecordLimit = (int)($overrides['discrepancy_limit'] ?? 0);
@@ -343,9 +353,7 @@ class FixAllSql extends AbstractExternalModule
             $selectionMode = self::DEFAULT_SELECTION_MODE;
         }
 
-        $specificRecords = is_array($configuredSpecificRecords)
-            ? array_values(array_filter(array_map('strval', $configuredSpecificRecords)))
-            : [];
+
 
         $validInstruments = $this->resolveScopedInstruments($Proj, $scopeInstruments);
 
@@ -438,7 +446,7 @@ class FixAllSql extends AbstractExternalModule
         $records = \Records::getRecordList($project_id, null, true);
         $records = array_map('strval', array_values($records));
 
-        $specificRecords = array_map('strval', $options['specific_records'] ?? []);
+        $specificRecords = array_map('strval', $options['specific_records_text'] ?? []);
 
         if (!empty($specificRecords)) {
             return array_values(array_intersect($records, $specificRecords));
