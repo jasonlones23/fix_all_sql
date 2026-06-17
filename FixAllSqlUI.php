@@ -362,7 +362,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     .select2-lazy {
         opacity: 0;
-        pointer-events: none;
         height: 38px;
         transition: opacity 0.1s ease-in;
     }
