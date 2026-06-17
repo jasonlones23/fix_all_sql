@@ -99,7 +99,16 @@ $overrides = [
     'stop_after_limit'      => !empty($_POST['stop_after_limit']),
 ];
 
-$selected_records = $_POST['selected_records'] ?? [];
+$selected_items = [];
+
+foreach ($_POST['selected_records'] ?? [] as $json) {
+    $decoded = json_decode($json, true);
+    if (is_array($decoded)) {
+        $selected_items[] = $decoded;
+    }
+}
+
+$overrides['selected_items'] = $selected_items;
 
 if (!is_array($selected_records)) {
     $selected_records = [$selected_records];
