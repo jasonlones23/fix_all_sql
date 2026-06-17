@@ -13,19 +13,12 @@ class FixAllSql extends AbstractExternalModule
     /** @var array */
     private $formFieldsCache = [];
 
-    /**
-     * Dry-run discovery only.
-     */
     public function discover($project_id, array $overrides = [])
     {
         $this->guard($project_id);
 
         $Proj = $this->project();
-        $options = $this->getRunOptions($project_id, $overrides);
-        
-        $this->log("ENTERED fix()");
-        $this->log("fix overrides selected_items count: " . count($overrides['selected_items'] ?? []));
-        $this->log("fix overrides selected_items: " . print_r($overrides['selected_items'] ?? [], true));
+        $options = $this->getRunOptions($project_id, $overrides);       
 
         $sqlFields = $this->sqlFields($project_id, $options);
 
@@ -43,11 +36,6 @@ class FixAllSql extends AbstractExternalModule
         
         $result = $this->discoverList($project_id, $Proj, $sqlFields, $options, $records);
 
-        if (!empty($result['items'])) {
-            foreach (array_slice($result['items'], 0, 10) as $sample) {
-            }
-        }
-
         return [
             'count'           => $result['count'],
             'records_scanned' => count($result['records'] ?? []),
@@ -61,11 +49,15 @@ class FixAllSql extends AbstractExternalModule
     public function fix($project_id, array $overrides = [])
     {
         $this->log("ENTERED fix()");
+        $this->log("fix overrides selected_items count: " . count($overrides['selected_items'] ?? []));
+        $this->log("fix overrides selected_items: " . print_r($overrides['selected_items'] ?? [], true));
 
         $this->guard($project_id);
 
         $Proj = $this->project();
         $options = $this->getRunOptions($project_id, $overrides);
+
+        $rawItems = $overrides['selected_items'] ?? [];
 
         if (!empty($options['simulate_only'])) {
             $rawItems = [];
@@ -94,13 +86,24 @@ class FixAllSql extends AbstractExternalModule
             $discovered = $this->discoverList($project_id, $Proj, $sqlFields, $options, $records);
             $items = $discovered['items'] ?? [];
         }
-            throw new \Exception("simulate_only is enabled/effective—disable it to perform writes.");
+
+        if (!empty($options['simulate_only'])) {
+            throw new \Exception(
+                "simulate_only is enabled/effective—disable it to perform writes."
+            );
         }
 
         $rawItems = $overrides['selected_items'] ?? [];
 
-        $recordsForLocking = array_values(array_unique(array_filter(array_map(function ($item) {$recordsForLocking = array_values['record'] ?? '') : '';
-        }, $items))));
+        $recordsForLocking = array_values(
+            array_unique(
+                array_filter(
+                    array_map(function ($item) {
+                        return $item['record'] ?? '';
+                    }, $items)
+                )
+            )
+        );
 
             $report = [
                 'records_scanned' => count($recordsForLocking),
@@ -220,13 +223,8 @@ class FixAllSql extends AbstractExternalModule
                     $project_id,
                     'json',
                     json_encode([$payloadRow]),
-                    'overwrite',
+                    'overwrite'
                 );
-
-                $this->log("Save result", $saveResult);
-                $this->log("After value", [
-                    'after' => $afterNorm,
-                ]);
 
                 $classification = $this->classifySaveResult($saveResult);
 
@@ -236,6 +234,10 @@ class FixAllSql extends AbstractExternalModule
 
                 $afterNorm    = trim((string)$after);
                 $expectedNorm = trim((string)$expected);
+
+                $this->log("After value", [
+                    'after' => $afterNorm,
+                ]);
                 
                 if ($afterNorm === $expectedNorm) {
                     $report['fixed']++;
@@ -961,7 +963,7 @@ class FixAllSql extends AbstractExternalModule
             'count'   => $discrepancyCount,
             'items'   => $items,
             'records' => array_values(array_unique($recordsSeen)),
-            'hit_processing_limit' => $hitLimit,
+            'hit_processing_limit' => $hit_Limit,
         ];
     }
 
