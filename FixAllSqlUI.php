@@ -401,7 +401,7 @@ if (!empty($form['scope_instruments']) && is_array($form['scope_instruments'])) 
                             type="text"
                             id="specific_records"
                             name="specific_records_text"
-                            value="<?php echo htmlspecialchars($form['specific_records_text'] ?? ''); ?>"
+                            value="<?php echo htmlspecialchars((string)($form['specific_records_text'] ?? '')); ?>"
                             style="width:100%;"
                             placeholder="e.g. 1001,1002,1003 or 1001-1010"
                         >
