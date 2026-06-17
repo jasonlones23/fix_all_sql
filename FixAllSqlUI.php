@@ -16,7 +16,7 @@ if ($displayLimit <= 0) {
  * HTML escape helper
  */
 $h = function ($value) {
-    return htmlspecialchars((string)$value, ENT_QUOTES);
+    return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
 };
 
 /**
@@ -395,7 +395,6 @@ if (!empty($form['scope_instruments']) && is_array($form['scope_instruments'])) 
                     <?php
                         $selectedRecords = $form['specific_records'] ?? [];
                         $selectedRecords = is_array($selectedRecords) ? $selectedRecords : [];
-                        $value = htmlspecialchars(implode(',', $selectedRecords));
                         ?>
                         <input
                             type="text"
@@ -484,7 +483,7 @@ if (!empty($form['scope_instruments']) && is_array($form['scope_instruments'])) 
                 </div>
 
                 <div class="fixallsql-field half">
-                    <strong>Selection Mode Key:</strong>
+                    <span><strong>Selection Mode Key:</strong>
                         <ul style="margin:6px 0 0 18px; padding:0;">
                             <li><strong>keep if valid</strong> — keep the current value if it is one of the SQL return values; otherwise leave unresolved</li>
                             <li><strong>first</strong> — use the first SQL return value</li>
@@ -521,7 +520,7 @@ if (!empty($form['scope_instruments']) && is_array($form['scope_instruments'])) 
             <?php else: ?>                
                 <?php if (!empty($result['hit_limit'])): ?>
                     <div class="fixallsql-limit-note">
-                        Showing up to <?php echo (int)$options['discrepancy_limit']; ?> discrepancies. Additional issues may exist.
+                        Showing up to <?php echo (int)$form['discrepancy_limit']; ?> discrepancies. Additional issues may exist.
                     </div>
                 <?php endif; ?>
                 <div class="fixallsql-table-wrap">
@@ -826,7 +825,7 @@ if (!empty($form['scope_instruments']) && is_array($form['scope_instruments'])) 
                 selected.push($(this).val());
             });
 
-            form.find('input[name="selected_records[]"]').remove();
+            form.find('input[type="hidden"][name="selected_records[]"]').remove();
 
             selected.forEach(function (val) {
                 $('<input>')
