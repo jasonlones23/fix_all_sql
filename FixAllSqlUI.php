@@ -76,27 +76,27 @@ $defaults = [
  * Form values:
  */
 $form = [
-    'scope_fields' => isset($_POST['scope_fields']) ? (array)$_POST['scope_fields'] : [],  
-    'scope_instruments' => isset($_POST['scope_instruments']) ? (array)$_POST['scope_instruments'] : [],
-    'scope_events'      => isset($_POST['scope_events']) ? (array)$_POST['scope_events'] : [],
+    'scope_fields'        => isset($_POST['scope_fields']) ? (array)$_POST['scope_fields'] : [],  
+    'scope_instruments'   => isset($_POST['scope_instruments']) ? (array)$_POST['scope_instruments'] : [],
+    'scope_events'        => isset($_POST['scope_events']) ? (array)$_POST['scope_events'] : [],
     'specific_records_text' => $_POST['specific_records_text'] ?? '',
-    'selection_mode'    => $_POST['selection_mode'] ?? ($defaults['selection_mode'] ?: FixAllSql::DEFAULT_SELECTION_MODE),
-    'confirm_live_run'  => isset($_POST['confirm_live_run']) ? 1 : 0, 
-    'discrepancy_limit' => isset($_POST['discrepancy_limit']) ? (int)$_POST['discrepancy_limit'] : 1000,
+    'selection_mode'      => $_POST['selection_mode'] ?? ($defaults['selection_mode'] ?: FixAllSql::DEFAULT_SELECTION_MODE),
+    'confirm_live_run'    => isset($_POST['confirm_live_run']) ? 1 : 0, 
+    'discrepancy_limit'   => isset($_POST['discrepancy_limit']) ? (int)$_POST['discrepancy_limit'] : 1000,
 ];
 
 /**
  * Runtime overrides passed to the module
  */
 $overrides = [
-    'scope_instruments' => $form['scope_instruments'],
-    'scope_events'      => $form['scope_events'],
-    'scope_fields'      => $form['scope_fields'],
+    'scope_fields'          => $form['scope_fields'],
+    'scope_instruments'     => $form['scope_instruments'],
+    'scope_events'          => $form['scope_events'],
     'specific_records_text' => (string)($form['specific_records_text'] ?? ''),
-    'selection_mode'    => trim((string)$form['selection_mode']),
-    'simulate_only'     => 0,
-    'discrepancy_limit' => (int)($form['discrepancy_limit'] ?? 1000),
-    'stop_after_limit'  => !empty($_POST['stop_after_limit']),
+    'selection_mode'        => trim((string)$form['selection_mode']),
+    'simulate_only'         => 0,
+    'discrepancy_limit'     => (int)($form['discrepancy_limit'] ?? 1000),
+    'stop_after_limit'      => !empty($_POST['stop_after_limit']),
 ];
 
 $selected_records = $_POST['selected_records'] ?? [];
