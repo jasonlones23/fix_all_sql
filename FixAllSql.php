@@ -67,12 +67,18 @@ class FixAllSql extends AbstractExternalModule
             throw new \Exception("simulate_only is enabled/effective—disable it to perform writes.");
         }
 
-        $sqlFields = $this->sqlFields($project_id, $options);
+        $items = $overrides['selected_items'] ?? [];
 
-        if (empty($sqlFields)) {
+        if (!is_array($items)) {
+            $items = [];
+        }
 
-            return [
-                'records_scanned' => 0,
+        $recordsForLocking = array_values(array_unique(array_filter(array_map(function ($item) {
+                return is_array($item) ? (string)($item['record'] ?? '') : '';
+            }, $items))));
+
+            $report = [
+                'records_scanned' => count($recordsForLocking),
                 'attempted'       => 0,
                 'fixed'           => 0,
                 'unchanged'       => 0,
@@ -81,207 +87,156 @@ class FixAllSql extends AbstractExternalModule
                 'errors'          => 0,
                 'details'         => [],
             ];
-        }
 
-        $records = $this->getTargetRecords($project_id, $options);
-
-        $discovered = $this->discoverList($project_id, $Proj, $sqlFields, $options, $records);  
-                
-        $selected = $overrides['selected_items'] ?? [];
-
-        if (!empty($selected)) {
-         
-            $filtered = [];
-
-            foreach ($discovered['items'] as $item) {
-                $key = $item['record'] . '|' .
-                    $item['event_id'] . '|' .
-                    ($item['instance'] ?? 1) . '|' .
-                    $item['field'] . '|' .
-                    ($item['expected'] ?? '');
-
-                if (in_array($key, $selected, true)) {
-                    $filtered[] = $item;
-                }
+            if (empty($items)) {
+                return $report;
             }
-
-            $seen = [];
-            $unique = [];
-
-            foreach ($filtered as $item) {
-                $key = $item['record'] . '|' .
-                    $item['event_id'] . '|' .
-                    ($item['instance'] ?? 1) . '|' .
-                    $item['field'] . '|' .
-                    ($item['expected'] ?? '');
-
-                if (!isset($seen[$key])) {
-                    $seen[$key] = true;
-                    $unique[] = $item;
-                }
-            }
-
-            $discovered['items'] = $unique;
-        }
-
-        $report = [
-            'records_scanned' => count($records),
-            'attempted'       => 0,
-            'fixed'           => 0,
-            'unchanged'       => 0,
-            'locked'          => 0,
-            'manual'          => 0,
-            'errors'          => 0,
-            'details'         => [],
-        ];
-
-        if (empty($discovered['items'])) {
-            return $report;
-        }
 
         $Locking = new \Locking();
-        $Locking->findLocked($Proj, $discovered['records']);
-        $Locking->findLockedWholeRecord($project_id, $discovered['records']);
+        $Locking->findLocked($Proj, $recordsForLocking);
+        $Locking->findLockedWholeRecord($project_id, $recordsForLocking);
 
-        foreach ($discovered['items'] as $item) {
-
-            if (!empty($options['stop_after_limit']) 
-                && $options['discrepancy_limit'] > 0 
-                && $report['attempted'] >= $options['discrepancy_limit']) {
-                break;
-            }
-
-            if (($item['status'] ?? '') !== 'fixable') {
-                $report['unchanged']++;
-                $report['details'][] = [
-                    'record'            => $item['record'] ?? '',
-                    'event_id'          => $item['event_id'] ?? '',
-                    'instance'          => $item['instance'] ?? 1,
-                    'repeat_instrument' => $item['repeat_instrument'] ?? '',
-                    'field'             => $item['field'] ?? '',
-                    'status'            => 'unchanged',
-                    'reason'            => 'skipped non-fixable discovery item',
-                ];
+        foreach ($items as $item) {
+            
+            if (!is_array($item)) {
                 continue;
             }
 
-            $report['attempted']++;
+                if (!empty($options['stop_after_limit']) 
+                    && $options['discrepancy_limit'] > 0 
+                    && $report['attempted'] >= $options['discrepancy_limit']) {
+                    break;
+                }
 
-            $record           = (string)$item['record'];
-            $field            = (string)$item['field'];
-            $form             = (string)$item['form'];
-            $event_id         = (int)$item['event_id'];
-            $instance         = (int)$item['instance'];
-            $repeatInstrument = (string)$item['repeat_instrument'];
-            $expected         = (string)$item['expected'];
+                if (($item['status'] ?? '') !== 'fixable') {
+                    $report['unchanged']++;
+                    $report['details'][] = [
+                        'record'            => $item['record'] ?? '',
+                        'event_id'          => $item['event_id'] ?? '',
+                        'instance'          => $item['instance'] ?? 1,
+                        'repeat_instrument' => $item['repeat_instrument'] ?? '',
+                        'field'             => $item['field'] ?? '',
+                        'status'            => 'unchanged',
+                        'reason'            => 'skipped non-fixable discovery item',
+                    ];
+                    continue;
+                }
 
-            $arm_id = $Proj->eventInfo[$event_id]['arm_id'] ?? null;
+                $report['attempted']++;
 
-            $lockedWhole = ($arm_id !== null && isset($Locking->lockedWhole[$record][$arm_id]));
-            $lockedField = isset($Locking->locked[$record][$event_id][$instance][$field]);
+                $record           = (string)$item['record'];
+                $field            = (string)$item['field'];
+                $form             = (string)$item['form'];
+                $event_id         = (int)$item['event_id'];
+                $instance         = (int)$item['instance'];
+                $repeatInstrument = (string)$item['repeat_instrument'];
+                $expected         = (string)$item['expected'];
 
-            if ($lockedWhole || $lockedField) {
-                $report['locked']++;
-                $report['details'][] = [
-                    'record'            => $record,
-                    'event_id'          => $event_id,
-                    'instance'          => $instance,
-                    'repeat_instrument' => $repeatInstrument,
-                    'field'             => $field,
-                    'status'            => 'locked',
-                    'link'              => $this->buildRecordLink($project_id, $record, $form, $field, $event_id, $instance),
-                ];
-                continue;
+                $arm_id = $Proj->eventInfo[$event_id]['arm_id'] ?? null;
+                
+                $lockedWhole = ($arm_id !== null && isset($Locking->lockedWhole[$record][$arm_id]));
+                $lockedField = isset($Locking->locked[$record][$event_id][$instance][$field]);
+
+                if ($lockedWhole || $lockedField) {
+                    $report['locked']++;
+                    $report['details'][] = [
+                        'record'            => $record,
+                        'event_id'          => $event_id,
+                        'instance'          => $instance,
+                        'repeat_instrument' => $repeatInstrument,
+                        'field'             => $field,
+                        'status'            => 'locked',
+                        'link'              => $this->buildRecordLink($project_id, $record, $form, $field, $event_id, $instance),
+                    ];
+                    continue;
+                }
+                           
+                $current = $this->getCurrentValue($project_id, $record, $field, $event_id, $instance);
+                $current = ($current === null) ? '' : (string)$current;
+
+                $currentNorm  = trim((string)$current);
+                $expectedNorm = trim((string)$expected);
+
+                if ($currentNorm === $expectedNorm) {
+                    $report['unchanged']++;
+                    $report['details'][] = [
+                        'record'            => $record,
+                        'event_id'          => $event_id,
+                        'instance'          => $instance,
+                        'repeat_instrument' => $repeatInstrument,
+                        'field'             => $field,
+                        'status'            => 'unchanged',
+                    ];
+                    continue;
+                }
+                
+                $payloadRow = $this->buildSavePayloadRow(
+                    $Proj,
+                    $record,
+                    $field,
+                    $expected,
+                    $event_id,
+                    $repeatInstrument,
+                    $instance
+                );
+                
+                $saveResult = \REDCap::saveData(
+                    $project_id,
+                    'json',
+                    json_encode([$payloadRow]),
+                    'overwrite',
+                );
+
+                $classification = $this->classifySaveResult($saveResult);
+
+                // Re-read the value after save and trust the persisted value
+                $after = $this->getCurrentValue($project_id, $record, $field, $event_id, $instance);
+                $after = ($after === null) ? '' : (string)$after;
+
+                $afterNorm    = trim((string)$after);
+                $expectedNorm = trim((string)$expected);
+                
+                if ($afterNorm === $expectedNorm) {
+                    $report['fixed']++;
+                    $report['details'][] = [
+                        'record'            => $record,
+                        'event_id'          => $event_id,
+                        'instance'          => $instance,
+                        'repeat_instrument' => $repeatInstrument,
+                        'field'             => $field,
+                        'from'              => $current,
+                        'to'                => $expected,
+                        'status'            => 'fixed',
+                    ];
+                } elseif ($classification['status'] === 'manual') {
+                    $report['manual']++;
+                    $report['details'][] = [
+                        'record'            => $record,
+                        'event_id'          => $event_id,
+                        'instance'          => $instance,
+                        'repeat_instrument' => $repeatInstrument,
+                        'field'             => $field,
+                        'current'           => $current,
+                        'expected'          => $expected,
+                        'status'            => 'manual',
+                        'reason'            => $classification['reason'],
+                        'error'             => $classification['error'],
+                        'link'              => $this->buildRecordLink($project_id, $record, $form, $field, $event_id, $instance),
+                    ];
+                } else {
+                    $report['errors']++;
+                    $report['details'][] = [
+                        'record'            => $record,
+                        'event_id'          => $event_id,
+                        'instance'          => $instance,
+                        'repeat_instrument' => $repeatInstrument,
+                        'field'             => $field,
+                        'status'            => 'error',
+                        'error'             => $classification['error'],
+                        'link'              => $this->buildRecordLink($project_id, $record, $form, $field, $event_id, $instance),
+                    ];
+                }
             }
-            
-            $current = $this->getCurrentValue($project_id, $record, $field, $event_id, $instance);
-            $current = ($current === null) ? '' : (string)$current;
-
-            // Normalize comparison (same as discover)
-            $currentNorm  = trim((string)$current);
-            $expectedNorm = trim((string)$expected);
-
-            // Skip write if already correct
-            if ($currentNorm === $expectedNorm) {
-                $report['unchanged']++;
-                $report['details'][] = [
-                    'record'            => $record,
-                    'event_id'          => $event_id,
-                    'instance'          => $instance,
-                    'repeat_instrument' => $repeatInstrument,
-                    'field'             => $field,
-                    'status'            => 'unchanged',
-                ];
-                continue;
-            }
-            
-            $payloadRow = $this->buildSavePayloadRow(
-                $Proj,
-                $record,
-                $field,
-                $expected,
-                $event_id,
-                $repeatInstrument,
-                $instance
-            );
-            
-            $result = \REDCap::saveData(
-                $project_id,
-                'json',
-                json_encode([$payloadRow]),
-                'overwrite',
-            );
-
-            $classification = $this->classifySaveResult($result);
-
-            // Re-read the value after save and trust the persisted value
-            $after = $this->getCurrentValue($project_id, $record, $field, $event_id, $instance);
-            $after = ($after === null) ? '' : (string)$after;
-
-            $afterNorm    = trim((string)$after);
-            $expectedNorm = trim((string)$expected);
-
-            if ($afterNorm === $expectedNorm) {
-                $report['fixed']++;
-                $report['details'][] = [
-                    'record'            => $record,
-                    'event_id'          => $event_id,
-                    'instance'          => $instance,
-                    'repeat_instrument' => $repeatInstrument,
-                    'field'             => $field,
-                    'from'              => $current,
-                    'to'                => $expected,
-                    'status'            => 'fixed',
-                ];
-            } elseif ($classification['status'] === 'manual') {
-                $report['manual']++;
-                $report['details'][] = [
-                    'record'            => $record,
-                    'event_id'          => $event_id,
-                    'instance'          => $instance,
-                    'repeat_instrument' => $repeatInstrument,
-                    'field'             => $field,
-                    'current'           => $current,
-                    'expected'          => $expected,
-                    'status'            => 'manual',
-                    'reason'            => $classification['reason'],
-                    'error'             => $classification['error'],
-                    'link'              => $this->buildRecordLink($project_id, $record, $form, $field, $event_id, $instance),
-                ];
-            } else {
-                $report['errors']++;
-                $report['details'][] = [
-                    'record'            => $record,
-                    'event_id'          => $event_id,
-                    'instance'          => $instance,
-                    'repeat_instrument' => $repeatInstrument,
-                    'field'             => $field,
-                    'status'            => 'error',
-                    'error'             => $classification['error'],
-                    'link'              => $this->buildRecordLink($project_id, $record, $form, $field, $event_id, $instance),
-                ];
-            }
-        }
         return $report;
     }
 
@@ -832,10 +787,6 @@ class FixAllSql extends AbstractExternalModule
                 foreach ($sqlFields as $sf) {
                     $field = $sf['field'];
                     $form  = $sf['form'];
-
-                    //if (!$this->formAppliesToEvent($Proj, $form, $event_id)) {
-                    //    continue;
-                    //}
 
                     $repeatConfig = $this->getRepeatConfig($event_id, $form);
                     $instances = $this->getInstancesForContext($project_id, $record, $event_id, $form);
