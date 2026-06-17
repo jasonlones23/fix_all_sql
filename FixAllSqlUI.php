@@ -362,6 +362,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     .select2-lazy {
         opacity: 0;
+        pointer-events: none;
+        height: 38px;
     }
 </style>
 
@@ -718,10 +720,15 @@ if (!empty($form['scope_instruments']) && is_array($form['scope_instruments'])) 
     <script>
     $(function () {
         console.log('FixAllSql JS loaded');
-
+  
         function initSelect2Once($el, config) {
             if (!$el.hasClass('select2-hidden-accessible')) {
                 $el.select2(config);
+
+                $el.css({
+                    opacity: 1,
+                    pointerEvents: 'auto'
+                });
             }
         }
      
