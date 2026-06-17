@@ -113,6 +113,15 @@ class FixAllSql extends AbstractExternalModule
         $Locking->findLockedWholeRecord($project_id, $recordsForLocking);
 
         foreach ($items as $item) {
+      
+            $this->log("---- FIX LOOP ----");
+
+            if (!is_array($item)) {
+                $this->log("SKIP: item not array", $item);
+                continue;
+            }
+
+            $this->log("Item", $item);
             
             if (!is_array($item)) {
                 continue;
@@ -195,13 +204,27 @@ class FixAllSql extends AbstractExternalModule
                     $repeatInstrument,
                     $instance
                 );
-                
+             
+                $this->log("Before save", [
+                    'record' => $record,
+                    'field' => $field,
+                    'event_id' => $event_id,
+                    'instance' => $instance,
+                    'current' => $currentNorm,
+                    'expected' => $expectedNorm,
+                ]);
+
                 $saveResult = \REDCap::saveData(
                     $project_id,
                     'json',
                     json_encode([$payloadRow]),
                     'overwrite',
                 );
+
+                $this->log("Save result", $saveResult);
+                $this->log("After value", [
+                    'after' => $afterNorm,
+                ]);
 
                 $classification = $this->classifySaveResult($saveResult);
 
