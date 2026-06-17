@@ -434,10 +434,10 @@ if (!empty($form['scope_instruments']) && is_array($form['scope_instruments'])) 
                             name="specific_records_text"
                             value="<?php echo $value; ?>"
                             style="width:100%;"
-                            placeholder="e.g. 1001,1002,1003"
+                            placeholder="e.g. 1001,1002,1003 or 1001-1010"
                         >
                     <span class="fixallsql-help">
-                        Optional. Enter record IDs separated by commas.
+                        Optional. Enter record IDs separated by commas. Ranges can be used.
                     </span>
                 </div>
 
@@ -450,7 +450,6 @@ if (!empty($form['scope_instruments']) && is_array($form['scope_instruments'])) 
                     <select id="scope_events" name="scope_events[]" multiple="multiple" style="width:100%;">
                         <?php foreach (\REDCap::getEventNames(true) as $event_id => $eventName): ?>
                             <?php
-                            // Adjust this if you already have a helper that returns instruments for an event
                             $eventForms = $Proj->eventsForms[$event_id] ?? [];
                             $formsCsv = implode(',', array_values($eventForms));
                             ?>
@@ -731,15 +730,6 @@ if (!empty($form['scope_instruments']) && is_array($form['scope_instruments'])) 
         $('#scope_events').select2({
             width: '100%',
             placeholder: 'All events',
-            allowClear: true,
-            closeOnSelect: false,
-            minimumInputLength: 1,
-            language: { inputTooShort: () => '' }
-        });
-
-        $('#specific_records').select2({
-            width: '100%',
-            placeholder: 'Select one or more records',
             allowClear: true,
             closeOnSelect: false,
             minimumInputLength: 1,
