@@ -349,10 +349,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         font-size: 13px;
     }
 
-    #specific_records + .select2 .select2-selection {
-    min-height: 37px !important;
-    display: flex;
-    align-items: center;
+    .select2-container--default .select2-selection--multiple {
+        min-height: 38px;
+        height: 38px;
+        padding: 6px 6px;
+        border: 1px solid #bbb;
+        border-radius: 4px;
+        background: #fff;
+    }
+
+    .select2-container--default .select2-selection__rendered {
+        line-height: normal;
+        padding-top: 2px;
+    }
+
+    .select2-container--default .select2-selection__choice {
+        margin-top: 2px;
+    }
+
+    .select2-container--default .select2-selection--single {
+        height: 38px;
     }
 </style>
 
