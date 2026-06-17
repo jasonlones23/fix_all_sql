@@ -458,10 +458,18 @@ if (!empty($form['scope_instruments']) && is_array($form['scope_instruments'])) 
                     ?>
 
                     <select id="scope_events" name="scope_events[]" multiple="multiple" style="width:100%;">
-                        <?php foreach (\REDCap::getEventNames(true) as $event_id => $event_name): ?>
-                            <option value="<?php echo htmlspecialchars($event_id); ?>"
-                                <?php echo in_array($event_id, $selectedEvents) ? 'selected' : ''; ?>>
-                                <?php echo htmlspecialchars($event_name); ?>
+                        <?php foreach (\REDCap::getEventNames(true) as $event_id => $eventName): ?>
+                            <?php
+                            // Adjust this if you already have a helper that returns instruments for an event
+                            $eventForms = $Proj->eventsForms[$event_id] ?? [];
+                            $formsCsv = implode(',', array_values($eventForms));
+                            ?>
+                            <option
+                                value="<?php echo htmlspecialchars($event_id); ?>"
+                                data-forms="<?php echo htmlspecialchars($formsCsv); ?>"
+                                <?php echo in_array((string)$event_id, array_map('strval', $selectedEvents), true) ? 'selected' : ''; ?>
+                            >
+                                <?php echo htmlspecialchars($eventName); ?>
                             </option>
                         <?php endforeach; ?>
                     </select>
@@ -744,14 +752,24 @@ if (!empty($form['scope_instruments']) && is_array($form['scope_instruments'])) 
             });
         }
 
+        
         const $instrumentSelect = $('#scope_instruments');
         const $fieldSelect = $('#scope_fields');
+        const $eventSelect = $('#scope_events');
 
         const allFieldOptions = $fieldSelect.find('option').map(function () {
             return {
                 value: this.value,
                 text: $(this).text(),
                 form: $(this).data('form') || ''
+            };
+        }).get();
+
+        const allEventOptions = $eventSelect.find('option').map(function () {
+            return {
+                value: this.value,
+                text: $(this).text(),
+                forms: ($(this).data('forms') || '').toString().split(',').filter(Boolean)
             };
         }).get();
 
@@ -789,9 +807,48 @@ if (!empty($form['scope_instruments']) && is_array($form['scope_instruments'])) 
             }
         }
 
-        $instrumentSelect.on('change', rebuildFieldOptions);
+        function rebuildEventOptions() {
+            const selectedInstruments = $instrumentSelect.val() || [];
+            const currentSelectedEvents = new Set(($eventSelect.val() || []).map(String));
+
+            const filteredOptions = allEventOptions.filter(function (opt) {
+                if (selectedInstruments.length === 0) return true;
+                return opt.forms.some(form => selectedInstruments.includes(String(form)));
+            });
+
+            const nextSelectedValues = filteredOptions
+                .filter(opt => currentSelectedEvents.has(String(opt.value)))
+                .map(opt => String(opt.value));
+
+            const wasOpen = $eventSelect.data('select2') && $eventSelect.data('select2').isOpen();
+
+            $eventSelect.empty();
+
+            filteredOptions.forEach(function (opt) {
+                const option = new Option(
+                    opt.text,
+                    opt.value,
+                    false,
+                    nextSelectedValues.includes(String(opt.value))
+                );
+                option.dataset.forms = opt.forms.join(',');
+                $eventSelect.append(option);
+            });
+
+            $eventSelect.trigger('change');
+
+            if (wasOpen) {
+                $eventSelect.select2('open');
+            }
+        }
+
+        $instrumentSelect.on('change', function () {
+            rebuildFieldOptions();
+            rebuildEventOptions();
+        });
 
         rebuildFieldOptions();
+        rebuildEventOptions();
 
         $(document).on('change', '#select-all-records', function () {
             $('.fix-record-checkbox').prop('checked', $(this).is(':checked'));
