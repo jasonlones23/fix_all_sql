@@ -733,7 +733,8 @@ if (!empty($form['scope_instruments']) && is_array($form['scope_instruments'])) 
                 width: '100%',
                 placeholder: 'All instruments',
                 allowClear: true,
-                closeOnSelect: false
+                closeOnSelect: false,
+                minimumInputLength: 1
             });
         });
 
@@ -742,7 +743,8 @@ if (!empty($form['scope_instruments']) && is_array($form['scope_instruments'])) 
                 width: '100%',
                 placeholder: 'All fields',
                 allowClear: true,
-                closeOnSelect: false
+                closeOnSelect: false,
+                minimumInputLength: 1
             });
         });
 
@@ -751,7 +753,8 @@ if (!empty($form['scope_instruments']) && is_array($form['scope_instruments'])) 
                 width: '100%',
                 placeholder: 'All events',
                 allowClear: true,
-                closeOnSelect: false
+                closeOnSelect: false,
+                minimumInputLength: 1
             });
         });
 
@@ -760,7 +763,8 @@ if (!empty($form['scope_instruments']) && is_array($form['scope_instruments'])) 
                 width: '100%',
                 placeholder: 'Select one or more records',
                 allowClear: true,
-                closeOnSelect: false
+                closeOnSelect: false,
+                minimumInputLength: 1
             });
         });
   
