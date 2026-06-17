@@ -722,37 +722,48 @@ if (!empty($form['scope_instruments']) && is_array($form['scope_instruments'])) 
     $(function () {
         console.log('FixAllSql JS loaded');
 
-        $('#scope_instruments').select2({
-            width: '100%',
-            placeholder: 'All instruments',
-            allowClear: true,
-            closeOnSelect: false
+        function initSelect2Once($el, config) {
+            if (!$el.hasClass('select2-hidden-accessible')) {
+                $el.select2(config);
+            }
+        }
+     
+        $('#scope_instruments').one('focus', function () {
+            initSelect2Once($(this), {
+                width: '100%',
+                placeholder: 'All instruments',
+                allowClear: true,
+                closeOnSelect: false
+            });
         });
 
-        $('#scope_fields').select2({
-            width: '100%',
-            placeholder: 'All fields',
-            allowClear: true,
-            closeOnSelect: false
+        $('#scope_fields').one('focus', function () {
+            initSelect2Once($(this), {
+                width: '100%',
+                placeholder: 'All fields',
+                allowClear: true,
+                closeOnSelect: false
+            });
         });
 
-        $('#scope_events').select2({
-            width: '100%',
-            placeholder: 'All events',
-            allowClear: true,
-            closeOnSelect: false
+        $('#scope_events').one('focus', function () {
+            initSelect2Once($(this), {
+                width: '100%',
+                placeholder: 'All events',
+                allowClear: true,
+                closeOnSelect: false
+            });
         });
 
-        if ($.fn.select2) {
-            $('#specific_records').select2({
+        $('#specific_records').one('focus', function () {
+            initSelect2Once($(this), {
                 width: '100%',
                 placeholder: 'Select one or more records',
                 allowClear: true,
                 closeOnSelect: false
             });
-        }
-
-        
+        });
+  
         const $instrumentSelect = $('#scope_instruments');
         const $fieldSelect = $('#scope_fields');
         const $eventSelect = $('#scope_events');
