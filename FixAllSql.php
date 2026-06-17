@@ -323,16 +323,29 @@ class FixAllSql extends AbstractExternalModule
         $configuredEvents = $overrides['scope_events'] ?? [];
         $configuredInstruments = $overrides['scope_instruments'] ?? '';
         
-        $configuredSpecificRecordsText = $overrides['specific_records'] ?? '';
+        $configuredSpecificRecordsText = $overrides['specific_records_text'] ?? '';
 
         $specificRecords = [];
 
         if (is_string($configuredSpecificRecordsText) && trim($configuredSpecificRecordsText) !== '') {
-            $specificRecords = array_values(array_filter(array_map(function ($val) {
-                return trim((string)$val);
-            }, explode(',', $configuredSpecificRecordsText))));
+            foreach (explode(',', $configuredSpecificRecordsText) as $part) {
+                $part = trim($part);
+
+                if ($part === '') continue;
+
+                if (strpos($part, '-') !== false) {
+                    [$start, $end] = array_map('intval', explode('-', $part, 2));
+                    if ($start > 0 && $end >= $start) {
+                        $specificRecords = array_merge($specificRecords, range($start, $end));
+                    }
+                } else {
+                    $specificRecords[] = $part;
+                }
+            }
+
+            $specificRecords = array_values(array_unique($specificRecords));
         }
-        
+
         $configuredSimulate = $overrides['simulate_only'] ?? 0;
         $configuredSelection = $overrides['selection_mode'] ?? $this->getProjectSetting('selection_mode');
         $configuredRecordLimit = (int)($overrides['discrepancy_limit'] ?? 0);
