@@ -413,7 +413,9 @@ if (!empty($form['scope_instruments']) && is_array($form['scope_instruments'])) 
                                 $field = $sf['field'];
                                 $label = $Proj->metadata[$field]['element_label'] ?? '';
                             ?>
-                            <option value="<?php echo htmlspecialchars($field); ?>"
+                            <option 
+                                value="<?php echo htmlspecialchars($field); ?>"
+                                data-form="<?php echo htmlspecialchars($sf['form']); ?>"
                                 <?php echo in_array($field, $selectedFields) ? 'selected' : ''; ?>>
                                 <?php echo htmlspecialchars($field); ?>
                             </option>
@@ -707,25 +709,32 @@ if (!empty($form['scope_instruments']) && is_array($form['scope_instruments'])) 
                 </div>
             <?php endif; ?>
         </div>
-    <?php endif; ?>
+    <?php endif; ?>   
     <script>
     $(function () {
         console.log('FixAllSql JS loaded');
-        
+
         $('#scope_instruments').select2({
             width: '100%',
             placeholder: 'All instruments',
             allowClear: true,
             closeOnSelect: false
-        });            
-        
+        });
+
         $('#scope_fields').select2({
             width: '100%',
             placeholder: 'All fields',
             allowClear: true,
             closeOnSelect: false
         });
-        
+
+        $('#scope_events').select2({
+            width: '100%',
+            placeholder: 'All events',
+            allowClear: true,
+            closeOnSelect: false
+        });
+
         if ($.fn.select2) {
             $('#specific_records').select2({
                 width: '100%',
@@ -735,12 +744,54 @@ if (!empty($form['scope_instruments']) && is_array($form['scope_instruments'])) 
             });
         }
 
-        $('#scope_events').select2({
-            width: '100%',
-            placeholder: 'All events',
-            allowClear: true,
-            closeOnSelect: false
-        });
+        const $instrumentSelect = $('#scope_instruments');
+        const $fieldSelect = $('#scope_fields');
+
+        const allFieldOptions = $fieldSelect.find('option').map(function () {
+            return {
+                value: this.value,
+                text: $(this).text(),
+                form: $(this).data('form') || ''
+            };
+        }).get();
+
+        function rebuildFieldOptions() {
+            const selectedInstruments = $instrumentSelect.val() || [];
+            const currentSelectedFields = new Set($fieldSelect.val() || []);
+
+            const filteredOptions = allFieldOptions.filter(function (opt) {
+                return selectedInstruments.length === 0 || selectedInstruments.includes(String(opt.form));
+            });
+
+            const nextSelectedValues = filteredOptions
+                .filter(opt => currentSelectedFields.has(opt.value))
+                .map(opt => opt.value);
+
+            const wasOpen = $fieldSelect.data('select2') && $fieldSelect.data('select2').isOpen();
+
+            $fieldSelect.empty();
+
+            filteredOptions.forEach(function (opt) {
+                const option = new Option(
+                    opt.text,
+                    opt.value,
+                    false,
+                    nextSelectedValues.includes(opt.value)
+                );
+                option.dataset.form = opt.form;
+                $fieldSelect.append(option);
+            });
+
+            $fieldSelect.trigger('change');
+
+            if (wasOpen) {
+                $fieldSelect.select2('open');
+            }
+        }
+
+        $instrumentSelect.on('change', rebuildFieldOptions);
+
+        rebuildFieldOptions();
 
         $(document).on('change', '#select-all-records', function () {
             $('.fix-record-checkbox').prop('checked', $(this).is(':checked'));
@@ -751,13 +802,11 @@ if (!empty($form['scope_instruments']) && is_array($form['scope_instruments'])) 
         $('button[type=submit]').on('click', function () {
             lastClickedAction = $(this).val();
         });
-       
+
         $('form').on('submit', function () {
-
             const form = $(this);
-
             const action = lastClickedAction;
-            console.log('Action:', action);
+
             if (action !== 'fix') return;
 
             const selected = [];
@@ -765,8 +814,6 @@ if (!empty($form['scope_instruments']) && is_array($form['scope_instruments'])) 
             $('.fix-record-checkbox:checked').each(function () {
                 selected.push($(this).val());
             });
-
-            console.log('Selected:', selected);
 
             form.find('input[name="selected_records[]"]').remove();
 
