@@ -28,7 +28,7 @@
   "project-settings": [
     {
       "key": "selection_mode",
-      "name": "When SQL returns multiple results (keep_if_valid | first | min | max | none)",
+      "name": "Default Selection Mode: (keep_if_valid | first | min | max | none)",
       "type": "text"
     }
   ],
@@ -36,12 +36,12 @@
   "system-settings": [
     {
       "key": "enable_module",
-      "name": "Enable Fix All SQL globally",
+      "name": "Enable Fix All SQL",
       "type": "checkbox"
     },
     {
       "key": "max_records_threshold",
-      "name": "Safety cut-off: max records per run",
+      "name": "Safety Cut-Off - Max Records Checked Per Discover/Fix:",
       "type": "number"
     }
   ]
