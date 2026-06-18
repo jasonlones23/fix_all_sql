@@ -615,7 +615,7 @@ if (
                     <table class="fixallsql-table">
                         <thead>
                             <tr>
-                                <th><input type="checkbox" id="select-all-records"></th>
+                                <th><input type="checkbox" id="select-all-records" checked></th>
                                 <th>Record</th>
                                 <th>Event ID</th>
                                 <th>Instance</th>
