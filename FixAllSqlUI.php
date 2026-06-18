@@ -3,11 +3,11 @@ namespace OSU\FixAllSql;
 
 /** @var FixAllSql $module */
 
-$action = $_POST['action'] ?? null;
+$action = $_POST["action"] ?? null;
 $result = null;
-$error  = null;
+$error = null;
 
-$displayLimit = (int)($_POST['discrepancy_limit'] ?? 1000);
+$displayLimit = (int) ($_POST["discrepancy_limit"] ?? 1000);
 if ($displayLimit <= 0) {
     $displayLimit = 1000; // fallback default
 }
@@ -16,44 +16,47 @@ if ($displayLimit <= 0) {
  * HTML escape helper
  */
 $h = function ($value) {
-    return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
+    return htmlspecialchars((string) $value, ENT_QUOTES, "UTF-8");
 };
 
 /**
  * Selected helper
  */
 $selected = function ($current, $value) {
-    return ((string)$current === (string)$value) ? 'selected' : '';
+    return (string) $current === (string) $value ? "selected" : "";
 };
 
 /**
  * Checked helper
  */
 $checked = function ($value) {
-    return !empty($value) ? 'checked' : '';
+    return !empty($value) ? "checked" : "";
 };
 
 /**
  * Parse range requests
  */
-function parseRecordRange($input) {
+function parseRecordRange($input)
+{
     $records = [];
 
-    foreach (explode(',', $input) as $part) {
+    foreach (explode(",", $input) as $part) {
         $part = trim($part);
 
-        if ($part === '') continue;
+        if ($part === "") {
+            continue;
+        }
 
         // Range: 1001-1050
-        if (strpos($part, '-') !== false) {
-            [$start, $end] = explode('-', $part, 2);
+        if (strpos($part, "-") !== false) {
+            [$start, $end] = explode("-", $part, 2);
 
-            $start = (int)trim($start);
-            $end   = (int)trim($end);
+            $start = (int) trim($start);
+            $end = (int) trim($end);
 
             if ($start > 0 && $end >= $start) {
                 for ($i = $start; $i <= $end; $i++) {
-                    $records[] = (string)$i;
+                    $records[] = (string) $i;
                 }
             }
         } else {
@@ -69,54 +72,69 @@ function parseRecordRange($input) {
  * Defaults from project settings
  */
 $defaults = [
-    'selection_mode' => (string)$module->getProjectSetting('selection_mode'),
+    "selection_mode" => (string) $module->getProjectSetting("selection_mode"),
 ];
 
 /**
  * Form values:
  */
 $form = [
-    'scope_fields'        => isset($_POST['scope_fields']) ? (array)$_POST['scope_fields'] : [],  
-    'scope_instruments'   => isset($_POST['scope_instruments']) ? (array)$_POST['scope_instruments'] : [],
-    'scope_events'        => isset($_POST['scope_events']) ? (array)$_POST['scope_events'] : [],
-    'specific_records_text' => $_POST['specific_records_text'] ?? '',
-    'selection_mode'      => $_POST['selection_mode'] ?? ($defaults['selection_mode'] ?: FixAllSql::DEFAULT_SELECTION_MODE),
-    'confirm_live_run'    => isset($_POST['confirm_live_run']) ? 1 : 0, 
-    'discrepancy_limit'   => isset($_POST['discrepancy_limit']) ? (int)$_POST['discrepancy_limit'] : 1000,
+    "scope_fields" => isset($_POST["scope_fields"])
+        ? (array) $_POST["scope_fields"]
+        : [],
+    "scope_instruments" => isset($_POST["scope_instruments"])
+        ? (array) $_POST["scope_instruments"]
+        : [],
+    "scope_events" => isset($_POST["scope_events"])
+        ? (array) $_POST["scope_events"]
+        : [],
+    "specific_records_text" => $_POST["specific_records_text"] ?? "",
+    "selection_mode" =>
+        $_POST["selection_mode"] ??
+        ($defaults["selection_mode"] ?: FixAllSql::DEFAULT_SELECTION_MODE),
+    "confirm_live_run" => isset($_POST["confirm_live_run"]) ? 1 : 0,
+    "discrepancy_limit" => isset($_POST["discrepancy_limit"])
+        ? (int) $_POST["discrepancy_limit"]
+        : 1000,
 ];
 
 /**
  * Runtime overrides passed to the module
  */
 $overrides = [
-    'scope_fields'          => $form['scope_fields'],
-    'scope_instruments'     => $form['scope_instruments'],
-    'scope_events'          => $form['scope_events'],
-    'specific_records_text' => (string)($form['specific_records_text'] ?? ''),
-    'selection_mode'        => trim((string)$form['selection_mode']),
-    'simulate_only'         => 0,
-    'discrepancy_limit'     => (int)($form['discrepancy_limit'] ?? 1000),
-    'stop_after_limit'      => !empty($_POST['stop_after_limit']),
+    "scope_fields" => $form["scope_fields"],
+    "scope_instruments" => $form["scope_instruments"],
+    "scope_events" => $form["scope_events"],
+    "specific_records_text" => (string) ($form["specific_records_text"] ?? ""),
+    "selection_mode" => trim((string) $form["selection_mode"]),
+    "simulate_only" => 0,
+    "discrepancy_limit" => (int) ($form["discrepancy_limit"] ?? 1000),
+    "stop_after_limit" => !empty($_POST["stop_after_limit"]),
 ];
 
 $selected_items = [];
 
-foreach ($_POST['selected_records'] ?? [] as $json) {
+foreach ($_POST["selected_records"] ?? [] as $json) {
     $decoded = json_decode($json, true);
     if (is_array($decoded)) {
         $selected_items[] = $decoded;
     }
 }
 
-$overrides['selected_items'] = $selected_items;
+$overrides["selected_items"] = $selected_items;
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
     try {
-        if ($action === 'discover') {
-            $result = $module->discover($project_id, array_merge($form, $overrides));
-        } elseif ($action === 'fix') {
-            if (empty($_POST['confirm_live_run'])) {
-                throw new \Exception("Live fix requires confirmation. Check the confirmation box and try again.");
+        if ($action === "discover") {
+            $result = $module->discover(
+                $project_id,
+                array_merge($form, $overrides)
+            );
+        } elseif ($action === "fix") {
+            if (empty($_POST["confirm_live_run"])) {
+                throw new \Exception(
+                    "Live fix requires confirmation. Check the confirmation box and try again."
+                );
             }
 
             $result = $module->fix($project_id, $overrides);
@@ -125,7 +143,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = $e->getMessage();
     }
 }
-
 ?>
 <style>
     .fixallsql-wrap {
@@ -321,11 +338,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 </style>
 
-<?php $sqlFields = $module->sqlFields($project_id, []);
-if (!empty($form['scope_instruments']) && is_array($form['scope_instruments'])) {
-    $sqlFields = array_values(array_filter($sqlFields, function ($sf) use ($form) {
-        return in_array($sf['form'], $form['scope_instruments'], true);
-    }));
+<?php
+$sqlFields = $module->sqlFields($project_id, []);
+if (
+    !empty($form["scope_instruments"]) &&
+    is_array($form["scope_instruments"])
+) {
+    $sqlFields = array_values(
+        array_filter($sqlFields, function ($sf) use ($form) {
+            return in_array($sf["form"], $form["scope_instruments"], true);
+        })
+    );
 }
 ?>
 
@@ -348,13 +371,25 @@ if (!empty($form['scope_instruments']) && is_array($form['scope_instruments'])) 
                 <div class="fixallsql-field half">
                     <label for="scope_instruments">Instrument Selector</label>
                     <?php
-                    $selectedInstruments = $form['scope_instruments'] ?? [];
-                    $selectedInstruments = is_array($selectedInstruments) ? $selectedInstruments : [];
+                    $selectedInstruments = $form["scope_instruments"] ?? [];
+                    $selectedInstruments = is_array($selectedInstruments)
+                        ? $selectedInstruments
+                        : [];
                     ?>
                     <select id="scope_instruments" name="scope_instruments[]" multiple="multiple" style="width:100%;">
-                        <?php foreach (\REDCap::getInstrumentNames() as $formName => $label): ?>
-                            <option value="<?php echo htmlspecialchars($formName); ?>"
-                                <?php echo in_array($formName, $selectedInstruments) ? 'selected' : ''; ?>>
+                        <?php foreach (
+                            \REDCap::getInstrumentNames()
+                            as $formName => $label
+                        ): ?>
+                            <option value="<?php echo htmlspecialchars(
+                                $formName
+                            ); ?>"
+                                <?php echo in_array(
+                                    $formName,
+                                    $selectedInstruments
+                                )
+                                    ? "selected"
+                                    : ""; ?>>
                                 <?php echo htmlspecialchars($formName); ?>
                             </option>
                         <?php endforeach; ?>
@@ -366,17 +401,22 @@ if (!empty($form['scope_instruments']) && is_array($form['scope_instruments'])) 
 
                 <div class="fixallsql-field half">
                     <label for="scope_fields">Field Selector</label>
-                    <?php $selectedFields = $form['scope_fields'] ?? []; ?>
+                    <?php $selectedFields = $form["scope_fields"] ?? []; ?>
                     <select id="scope_fields" name="scope_fields[]" multiple="multiple" style="width:100%;">
                         <?php foreach ($sqlFields as $sf): ?>
                             <?php
-                                $field = $sf['field'];
-                                $label = $Proj->metadata[$field]['element_label'] ?? '';
+                            $field = $sf["field"];
+                            $label =
+                                $Proj->metadata[$field]["element_label"] ?? "";
                             ?>
                             <option 
                                 value="<?php echo htmlspecialchars($field); ?>"
-                                data-form="<?php echo htmlspecialchars($sf['form']); ?>"
-                                <?php echo in_array($field, $selectedFields) ? 'selected' : ''; ?>>
+                                data-form="<?php echo htmlspecialchars(
+                                    $sf["form"]
+                                ); ?>"
+                                <?php echo in_array($field, $selectedFields)
+                                    ? "selected"
+                                    : ""; ?>>
                                 <?php echo htmlspecialchars($field); ?>
                             </option>
                         <?php endforeach; ?>
@@ -389,14 +429,18 @@ if (!empty($form['scope_instruments']) && is_array($form['scope_instruments'])) 
                 <div class="fixallsql-field half">
                     <label for="specific_records">Record Selector</label>                
                     <?php
-                        $selectedRecords = $form['specific_records'] ?? [];
-                        $selectedRecords = is_array($selectedRecords) ? $selectedRecords : [];
-                        ?>
+                    $selectedRecords = $form["specific_records"] ?? [];
+                    $selectedRecords = is_array($selectedRecords)
+                        ? $selectedRecords
+                        : [];
+                    ?>
                         <input
                             type="text"
                             id="specific_records"
                             name="specific_records_text"
-                            value="<?php echo htmlspecialchars((string)($form['specific_records_text'] ?? '')); ?>"
+                            value="<?php echo htmlspecialchars(
+                                (string) ($form["specific_records_text"] ?? "")
+                            ); ?>"
                             style="width:100%;"
                             placeholder="e.g. 1001,1002,1003 or 1001-1010"
                         >
@@ -408,19 +452,34 @@ if (!empty($form['scope_instruments']) && is_array($form['scope_instruments'])) 
                 <div class="fixallsql-field half">
                     <label for="scope_events">Events Selector</label>
                     <?php
-                    $selectedEvents = $form['scope_events'] ?? [];
-                    $selectedEvents = is_array($selectedEvents) ? $selectedEvents : [];
+                    $selectedEvents = $form["scope_events"] ?? [];
+                    $selectedEvents = is_array($selectedEvents)
+                        ? $selectedEvents
+                        : [];
                     ?>
                     <select id="scope_events" name="scope_events[]" multiple="multiple" style="width:100%;">
-                        <?php foreach (\REDCap::getEventNames(true) as $event_id => $eventName): ?>
+                        <?php foreach (
+                            \REDCap::getEventNames(true)
+                            as $event_id => $eventName
+                        ): ?>
                             <?php
                             $eventForms = $Proj->eventsForms[$event_id] ?? [];
-                            $formsCsv = implode(',', array_values($eventForms));
+                            $formsCsv = implode(",", array_values($eventForms));
                             ?>
                             <option
-                                value="<?php echo htmlspecialchars($event_id); ?>"
-                                data-forms="<?php echo htmlspecialchars($formsCsv); ?>"
-                                <?php echo in_array((string)$event_id, array_map('strval', $selectedEvents), true) ? 'selected' : ''; ?>
+                                value="<?php echo htmlspecialchars(
+                                    $event_id
+                                ); ?>"
+                                data-forms="<?php echo htmlspecialchars(
+                                    $formsCsv
+                                ); ?>"
+                                <?php echo in_array(
+                                    (string) $event_id,
+                                    array_map("strval", $selectedEvents),
+                                    true
+                                )
+                                    ? "selected"
+                                    : ""; ?>
                             >
                                 <?php echo htmlspecialchars($eventName); ?>
                             </option>
@@ -438,7 +497,7 @@ if (!empty($form['scope_instruments']) && is_array($form['scope_instruments'])) 
                         type="number"
                         id="discrepancy_limit"
                         name="discrepancy_limit"
-                        value="<?= $h($_POST['discrepancy_limit'] ?? '50') ?>"
+                        value="<?= $h($_POST["discrepancy_limit"] ?? "50") ?>"
                         min="0"
                     >                    
                     <span class="fixallsql-help">
@@ -450,11 +509,36 @@ if (!empty($form['scope_instruments']) && is_array($form['scope_instruments'])) 
                 <div class="fixallsql-field half">
                     <label for="selection_mode">Selection Mode</label>
                     <select id="selection_mode" name="selection_mode">                        
-                        <option value="keep_if_valid" <?= $selected(is_array($form) ? ($form['selection_mode'] ?? '') : '', 'keep_if_valid') ?>>keep if valid</option>
-                        <option value="first"        <?= $selected(is_array($form) ? ($form['selection_mode'] ?? '') : '', 'first') ?>>first</option>
-                        <option value="min"          <?= $selected(is_array($form) ? ($form['selection_mode'] ?? '') : '', 'min') ?>>min</option>
-                        <option value="max"          <?= $selected(is_array($form) ? ($form['selection_mode'] ?? '') : '', 'max') ?>>max</option>
-                        <option value="none"         <?= $selected(is_array($form) ? ($form['selection_mode'] ?? '') : '', 'none') ?>>none</option>
+                        <option value="keep_if_valid" <?= $selected(
+                            is_array($form)
+                                ? $form["selection_mode"] ?? ""
+                                : "",
+                            "keep_if_valid"
+                        ) ?>>keep if valid</option>
+                        <option value="first"        <?= $selected(
+                            is_array($form)
+                                ? $form["selection_mode"] ?? ""
+                                : "",
+                            "first"
+                        ) ?>>first</option>
+                        <option value="min"          <?= $selected(
+                            is_array($form)
+                                ? $form["selection_mode"] ?? ""
+                                : "",
+                            "min"
+                        ) ?>>min</option>
+                        <option value="max"          <?= $selected(
+                            is_array($form)
+                                ? $form["selection_mode"] ?? ""
+                                : "",
+                            "max"
+                        ) ?>>max</option>
+                        <option value="none"         <?= $selected(
+                            is_array($form)
+                                ? $form["selection_mode"] ?? ""
+                                : "",
+                            "none"
+                        ) ?>>none</option>
                     </select>
                     <span class="fixallsql-help">
                         Used when SQL returns multiple possible values.
@@ -472,7 +556,11 @@ if (!empty($form['scope_instruments']) && is_array($form['scope_instruments'])) 
                         </button>
 
                         <label style="font-weight:normal; margin:0 6px 0 12px;">
-                            <input type="checkbox" name="confirm_live_run" value="1" <?= $checked(is_array($form) ? ($form['confirm_live_run'] ?? 0) : 0) ?>>
+                            <input type="checkbox" name="confirm_live_run" value="1" <?= $checked(
+                                is_array($form)
+                                    ? $form["confirm_live_run"] ?? 0
+                                    : 0
+                            ) ?>>
                             I understand running 'Fix SQL Issues' will write data.
                         </label>
                     </div>
@@ -490,11 +578,11 @@ if (!empty($form['scope_instruments']) && is_array($form['scope_instruments'])) 
                     </span>
                 </div>
             </div>
-    <?php if ($action === 'discover' && $result !== null): ?>
+    <?php if ($action === "discover" && $result !== null): ?>
         <?php
-            $sample = $result['sample'] ?? [];
-            $shown  = array_slice($sample, 0, $displayLimit);
-            $count  = (int)($result['count'] ?? 0);
+        $sample = $result["sample"] ?? [];
+        $shown = array_slice($sample, 0, $displayLimit);
+        $count = (int) ($result["count"] ?? 0);
         ?>
         <div class="fixallsql-card">
             <h4 style="margin-top:0;">Discover Results</h4>
@@ -504,7 +592,9 @@ if (!empty($form['scope_instruments']) && is_array($form['scope_instruments'])) 
                     Total discrepancies: <?= $h($count) ?>
                 </span>
                 <span class="fixallsql-badge fixallsql-badge-info">
-                    Records processed: <?= $h($result['records_scanned'] ?? 0) ?>
+                    Records processed: <?= $h(
+                        $result["records_scanned"] ?? 0
+                    ) ?>
                 </span>
                 <span class="fixallsql-badge fixallsql-badge-info">
                     Rows displayed: <?= $h(count($shown)) ?>
@@ -514,9 +604,11 @@ if (!empty($form['scope_instruments']) && is_array($form['scope_instruments'])) 
             <?php if ($count === 0): ?>
                 <p><strong>No discrepancies found.</strong></p>
             <?php else: ?>                
-                <?php if (!empty($result['hit_limit'])): ?>
+                <?php if (!empty($result["hit_limit"])): ?>
                     <div class="fixallsql-limit-note">
-                        Showing up to <?php echo (int)$form['discrepancy_limit']; ?> discrepancies. Additional issues may exist.
+                        Showing up to <?php echo (int) $form[
+                            "discrepancy_limit"
+                        ]; ?> discrepancies. Additional issues may exist.
                     </div>
                 <?php endif; ?>
                 <div class="fixallsql-table-wrap">
@@ -539,30 +631,32 @@ if (!empty($form['scope_instruments']) && is_array($form['scope_instruments'])) 
                         <tbody>
                             <?php foreach ($shown as $row): ?>
                                 <?php
-                                    $statusClass = '';
-                                    $status = (string)($row['status'] ?? '');
+                                $statusClass = "";
+                                $status = (string) ($row["status"] ?? "");
 
-                                    if ($status === 'unresolved') {
-                                        $statusClass = 'fixallsql-status-unresolved';
-                                    }
+                                if ($status === "unresolved") {
+                                    $statusClass =
+                                        "fixallsql-status-unresolved";
+                                }
 
-                                    $record = $row['record'] ?? '';
+                                $record = $row["record"] ?? "";
                                 ?>
                                 <tr data-record="<?= $h($record) ?>">
                                     <td>
-                                        <?php
-                                        $value = json_encode([
-                                            'record'            => $row['record'] ?? '',
-                                            'field'             => $row['field'] ?? '',
-                                            'form'              => $row['form'] ?? '',
-                                            'current'           => $row['current'] ?? '',
-                                            'expected'          => $row['expected'] ?? '',
-                                            'status'            => $row['status'] ?? '',
-                                            'event_id'          => $row['event_id'] ?? '',
-                                            'instance'          => $row['instance'] ?? 1,
-                                            'repeat_instrument' => $row['repeat_instrument'] ?? '',
-                                        ]);
-                                        ?>
+                                        <?php $value = json_encode([
+                                            "record" => $row["record"] ?? "",
+                                            "field" => $row["field"] ?? "",
+                                            "form" => $row["form"] ?? "",
+                                            "current" => $row["current"] ?? "",
+                                            "expected" =>
+                                                $row["expected"] ?? "",
+                                            "status" => $row["status"] ?? "",
+                                            "event_id" =>
+                                                $row["event_id"] ?? "",
+                                            "instance" => $row["instance"] ?? 1,
+                                            "repeat_instrument" =>
+                                                $row["repeat_instrument"] ?? "",
+                                        ]); ?>
                                         <input
                                             type="checkbox"
                                             name="selected_records[]"
@@ -571,15 +665,19 @@ if (!empty($form['scope_instruments']) && is_array($form['scope_instruments'])) 
                                         >
                                     </td>
                                     <td><?= $h($record) ?></td>
-                                    <td><?= $h($row['event_id'] ?? '') ?></td>
-                                    <td><?= $h($row['instance'] ?? '') ?></td>
-                                    <td><?= $h($row['repeat_instrument'] ?? '') ?></td>
-                                    <td><?= $h($row['field'] ?? '') ?></td>
-                                    <td><?= $h($row['current'] ?? '') ?></td>
-                                    <td><?= $h($row['expected'] ?? '') ?></td>
+                                    <td><?= $h($row["event_id"] ?? "") ?></td>
+                                    <td><?= $h($row["instance"] ?? "") ?></td>
+                                    <td><?= $h(
+                                        $row["repeat_instrument"] ?? ""
+                                    ) ?></td>
+                                    <td><?= $h($row["field"] ?? "") ?></td>
+                                    <td><?= $h($row["current"] ?? "") ?></td>
+                                    <td><?= $h($row["expected"] ?? "") ?></td>
                                     <td class="<?= $h($statusClass) ?>"><?= $h($status) ?></td>
-                                    <td><?= $h($row['reason'] ?? '') ?></td>
-                                    <td><?= $h($row['selection_reason'] ?? '') ?></td>
+                                    <td><?= $h($row["reason"] ?? "") ?></td>
+                                    <td><?= $h(
+                                        $row["selection_reason"] ?? ""
+                                    ) ?></td>
                                 </tr>
                             <?php endforeach; ?>
                         </tbody>
@@ -589,22 +687,36 @@ if (!empty($form['scope_instruments']) && is_array($form['scope_instruments'])) 
         </div>
     <?php endif; ?>
 
-    <?php if ($action === 'fix' && $result !== null): ?>
+    <?php if ($action === "fix" && $result !== null): ?>
         <?php
-            $details = $result['details'] ?? [];
-            $shown   = array_slice($details, 0, $displayLimit);
+        $details = $result["details"] ?? [];
+        $shown = array_slice($details, 0, $displayLimit);
         ?>
         <div class="fixallsql-card">
             <h4 style="margin-top:0;">Fix Results</h4>
 
             <div class="fixallsql-summary">
-                <span class="fixallsql-badge fixallsql-badge-info">Records processed: <?= $h($result['records_scanned'] ?? 0) ?></span>
-                <span class="fixallsql-badge fixallsql-badge-secondary">Attempted: <?= $h($result['attempted'] ?? 0) ?></span>
-                <span class="fixallsql-badge fixallsql-badge-success">Fixed: <?= $h($result['fixed'] ?? 0) ?></span>
-                <span class="fixallsql-badge fixallsql-badge-info">Unchanged: <?= $h($result['unchanged'] ?? 0) ?></span>
-                <span class="fixallsql-badge fixallsql-badge-warning">Locked: <?= $h($result['locked'] ?? 0) ?></span>
-                <span class="fixallsql-badge fixallsql-badge-warning">Manual: <?= $h($result['manual'] ?? 0) ?></span>
-                <span class="fixallsql-badge fixallsql-badge-danger">Errors: <?= $h($result['errors'] ?? 0) ?></span>
+                <span class="fixallsql-badge fixallsql-badge-info">Records processed: <?= $h(
+                    $result["records_scanned"] ?? 0
+                ) ?></span>
+                <span class="fixallsql-badge fixallsql-badge-secondary">Attempted: <?= $h(
+                    $result["attempted"] ?? 0
+                ) ?></span>
+                <span class="fixallsql-badge fixallsql-badge-success">Fixed: <?= $h(
+                    $result["fixed"] ?? 0
+                ) ?></span>
+                <span class="fixallsql-badge fixallsql-badge-info">Unchanged: <?= $h(
+                    $result["unchanged"] ?? 0
+                ) ?></span>
+                <span class="fixallsql-badge fixallsql-badge-warning">Locked: <?= $h(
+                    $result["locked"] ?? 0
+                ) ?></span>
+                <span class="fixallsql-badge fixallsql-badge-warning">Manual: <?= $h(
+                    $result["manual"] ?? 0
+                ) ?></span>
+                <span class="fixallsql-badge fixallsql-badge-danger">Errors: <?= $h(
+                    $result["errors"] ?? 0
+                ) ?></span>
             </div>
 
             <?php if (empty($details)): ?>
@@ -635,36 +747,46 @@ if (!empty($form['scope_instruments']) && is_array($form['scope_instruments'])) 
                         <tbody>
                             <?php foreach ($shown as $row): ?>
                                 <?php
-                                    $status = (string)($row['status'] ?? '');
-                                    $statusClass = '';
+                                $status = (string) ($row["status"] ?? "");
+                                $statusClass = "";
 
-                                    if ($status === 'fixed') {
-                                        $statusClass = 'fixallsql-status-fixed';
-                                    } elseif ($status === 'error') {
-                                        $statusClass = 'fixallsql-status-error';
-                                    } elseif ($status === 'manual') {
-                                        $statusClass = 'fixallsql-status-manual';
-                                    } elseif ($status === 'locked') {
-                                        $statusClass = 'fixallsql-status-locked';
-                                    } elseif ($status === 'unchanged') {
-                                        $statusClass = 'fixallsql-status-unchanged';
-                                    }
+                                if ($status === "fixed") {
+                                    $statusClass = "fixallsql-status-fixed";
+                                } elseif ($status === "error") {
+                                    $statusClass = "fixallsql-status-error";
+                                } elseif ($status === "manual") {
+                                    $statusClass = "fixallsql-status-manual";
+                                } elseif ($status === "locked") {
+                                    $statusClass = "fixallsql-status-locked";
+                                } elseif ($status === "unchanged") {
+                                    $statusClass = "fixallsql-status-unchanged";
+                                }
 
-                                    $reasonText = $row['reason'] ?? $row['error'] ?? '';
+                                $reasonText =
+                                    $row["reason"] ?? ($row["error"] ?? "");
                                 ?>
                                 <tr>
-                                    <td><?= $h($row['record'] ?? '') ?></td>
-                                    <td><?= $h($row['event_id'] ?? '') ?></td>
-                                    <td><?= $h($row['instance'] ?? '') ?></td>
-                                    <td><?= $h($row['repeat_instrument'] ?? '') ?></td>
-                                    <td><?= $h($row['field'] ?? '') ?></td>
-                                    <td><?= $h($row['from'] ?? $row['current'] ?? '') ?></td>
-                                    <td><?= $h($row['to'] ?? $row['expected'] ?? '') ?></td>
-                                    <td class="<?= $h($statusClass) ?>"><?= $h($status) ?></td>
+                                    <td><?= $h($row["record"] ?? "") ?></td>
+                                    <td><?= $h($row["event_id"] ?? "") ?></td>
+                                    <td><?= $h($row["instance"] ?? "") ?></td>
+                                    <td><?= $h(
+                                        $row["repeat_instrument"] ?? ""
+                                    ) ?></td>
+                                    <td><?= $h($row["field"] ?? "") ?></td>
+                                    <td><?= $h(
+                                        $row["from"] ?? ($row["current"] ?? "")
+                                    ) ?></td>
+                                    <td><?= $h(
+                                        $row["to"] ?? ($row["expected"] ?? "")
+                                    ) ?></td>
+                                    <td class="<?= $h($statusClass) ?>"><?= $h($status
+                                    ) ?></td>
                                     <td><?= $h($reasonText) ?></td>
                                     <td>
-                                        <?php if (!empty($row['link'])): ?>
-                                            <a href="<?= $h($row['link']) ?>" target="_blank">Open Record</a>
+                                        <?php if (!empty($row["link"])): ?>
+                                            <a href="<?= $h(
+                                                $row["link"]
+                                            ) ?>" target="_blank">Open Record</a>
                                         <?php endif; ?>
                                     </td>
                                 </tr>
