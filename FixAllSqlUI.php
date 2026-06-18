@@ -661,6 +661,7 @@ if (
                                             type="checkbox"
                                             class="fix-record-checkbox"
                                             value="<?= $h($value) ?>"
+                                            checked
                                         >
                                     </td>
                                     <td><?= $h($record) ?></td>
