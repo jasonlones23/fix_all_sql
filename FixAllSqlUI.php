@@ -346,7 +346,7 @@ if (!empty($form['scope_instruments']) && is_array($form['scope_instruments'])) 
         <form method="post">
             <div class="fixallsql-grid">
                 <div class="fixallsql-field half">
-                    <label for="scope_instruments">Instruments Selector</label>
+                    <label for="scope_instruments">Instrument Selector</label>
                     <?php
                     $selectedInstruments = $form['scope_instruments'] ?? [];
                     $selectedInstruments = is_array($selectedInstruments) ? $selectedInstruments : [];
