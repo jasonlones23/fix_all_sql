@@ -1,6 +1,6 @@
 {
   "name": "Fix All SQL",
-  "namespace": "OSU\\FixAllSql",
+  "namespace": "OSUCOMRIT\\FixAllSql",
   "description": "Project-wide discovery, preview, and repair of SQL-backed fields, modeled after Data Quality Rule H (Fix All Calcs).",
   "framework-version": 15,
   "version": "0.9.157",
