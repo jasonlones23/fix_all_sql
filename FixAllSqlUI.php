@@ -1,5 +1,5 @@
 <?php
-namespace OSU\FixAllSql;
+namespace OSUCOMRIT\FixAllSql;
 
 /** @var FixAllSql $module */
 
