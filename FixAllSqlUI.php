@@ -923,7 +923,11 @@ if (
    
         $(document).on('change', 'input[name="confirm_live_run"]', function () {
             $('#fix-sql-btn').prop('disabled', !this.checked);
-        }).trigger('change');
+        });
+
+        $(document).ready(function () {
+            $('input[name="confirm_live_run"]').trigger('change');
+        });
 
         $(document).on('change', '#select-all-records', function () {
             $('.fix-record-checkbox').prop('checked', $(this).is(':checked'));
