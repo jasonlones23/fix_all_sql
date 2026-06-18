@@ -659,7 +659,6 @@ if (
                                         ]); ?>
                                         <input
                                             type="checkbox"
-                                            name="selected_records[]"
                                             class="fix-record-checkbox"
                                             value="<?= $h($value) ?>"
                                         >
