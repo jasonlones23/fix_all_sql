@@ -551,7 +551,7 @@ if (
                             Discover SQL Issues
                         </button>
 
-                        <button type="submit" name="action" value="fix" class="btn btn-danger">
+                        <button type="submit" name="action" value="fix" class="btn btn-danger" id="fix-sql-btn" disabled>
                             Fix SQL Issues
                         </button>
 
@@ -920,6 +920,10 @@ if (
 
         rebuildFieldOptions();
         rebuildEventOptions();
+   
+        $(document).on('change', 'input[name="confirm_live_run"]', function () {
+            $('#fix-sql-btn').prop('disabled', !this.checked);
+        }).trigger('change');
 
         $(document).on('change', '#select-all-records', function () {
             $('.fix-record-checkbox').prop('checked', $(this).is(':checked'));
