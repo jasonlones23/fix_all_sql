@@ -1,0 +1,20 @@
+parameters:
+    level: 3
+
+    paths:
+        - FixAllSql.php
+        - FixAllSqlUI.php
+
+    scanDirectories:
+        - C:\Users\lone06\Desktop\redcap17.2.0
+
+    excludePaths:
+        - vendor/*
+
+    ignoreErrors:
+        - '#Class ExternalModules\\\\AbstractExternalModule not found#'
+        - '#Class REDCap not found#'
+        - '#Class Records not found#'
+        - '#Function db_query not found#'
+        - '#Function db_fetch_assoc not found#'
+        - '#Function db_escape not found#'

@@ -133,7 +133,6 @@ class FixAllSql extends AbstractExternalModule
         $Locking->findLockedWholeRecord($project_id, $recordsForLocking);
 
         foreach ($items as $item) {
-            $this->log("FIX LOOP ITEM: " . print_r($item, true));
 
             if (!is_array($item)) {
                 continue;
@@ -1110,7 +1109,7 @@ class FixAllSql extends AbstractExternalModule
             "count" => $discrepancyCount,
             "items" => $items,
             "records" => array_values(array_unique($recordsSeen)),
-            "hit_processing_limit" => $hit_Limit,
+            "hit_processing_limit" => $hitLimit,
         ];
     }
 

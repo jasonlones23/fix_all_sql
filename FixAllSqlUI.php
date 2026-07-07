@@ -1,7 +1,9 @@
 <?php
 namespace OSUCOMRIT\FixAllSql;
 
-/** @var FixAllSql $module */
+/** @var FixAllSql $module, $project_id */
+
+global $module, $project_id;
 
 $action = $_POST["action"] ?? null;
 $result = null;
