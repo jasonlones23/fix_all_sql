@@ -18,13 +18,13 @@ Detection and remediation are intentionally separate steps.
 
 Fix All SQL checks Dynamic Query (SQL) fields for discrepancies and allows for review of issues which require attention.
 
-- Discrpancy Scan Limit 
+- Discrepancy Scan Limit 
 
 This feature stops the discovery process after a declared number of discrepancies are found. This helps limit processing time for potentially large scans.
 
 ### Scoping
 
-Using filter, discrepancies can be narrowed to project specific:
+Using filter, discrepancies can be narrowed to specific:
 
 - Instruments
 - Fields
@@ -35,7 +35,7 @@ This allows administrators to focus on a manageable subset of findings.
 
 ### Selection Mode 
 
-Users can utilize selection mode to have Fix All Sql pre-select a query result to be applied during the fix step.
+Users can utilize Selection Mode to pre-select results.
 
 ### Selective Fixes
 
@@ -66,7 +66,7 @@ Apply the same corrective action across multiple discrepancies without requiring
 
 ### SQL Field Change/Addition 
 
-Identify situations how a change to or addition of a Dynamic Query (SQL) field affects already collected data.
+Identify how a change to, or addition of, a Dynamic Query (SQL) field affects previously collected data.
 
 ### Post-Migration Validation
 
@@ -122,3 +122,24 @@ Development of this module included the use of Microsoft Copilot as an AI-assist
 ## License
 
 See the LICENSE file for licensing information.
+
+# Changelog
+
+## Version 1.0.0
+
+Initial public release.
+
+### Features
+
+- Project, event, instrument, field, and record scoping
+- Selective remediation of identified findings
+- Bulk remediation workflows
+- Administrative review prior to remediation
+- Discrepancy limits and performance safeguards
+
+### Notes
+
+- Findings are selected for remediation by default.
+- Administrators may individually include or exclude findings before remediation is performed.
+- The accuracy of discrepancy detection depends on the underlying Dynamic Query (SQL) field that defines each query.
+
