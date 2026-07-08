@@ -101,6 +101,8 @@ $userMessageByException = [
         "Selected rows are out of date. Run discovery again, then retry.",
     "Live fix requires confirmation. Check the confirmation box and try again." =>
         "Confirm the live fix option before running remediation.",
+    "Discrepancy scan limit must be at least 1." =>
+        "Discrepancy scan limit must be at least 1.",
 ];
 
         if ($_SERVER["REQUEST_METHOD"] === "POST") {
@@ -506,7 +508,7 @@ if (
                         id="discrepancy_limit"
                         name="discrepancy_limit"
                         value="<?= $h($_POST["discrepancy_limit"] ?? "50") ?>"
-                        min="0"
+                        min="1"
                     >                    
                     <span class="fixallsql-help">
                         Maximum discrepancies to process before stopping. Large values may impact performance.<br>

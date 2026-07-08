@@ -447,7 +447,9 @@ class FixAllSql extends AbstractExternalModule
         $limit = (int) ($overrides["discrepancy_limit"] ?? self::DEFAULT_DISCREPANCY_LIMIT);
 
         if ($limit <= 0) {
-            $limit = self::DEFAULT_DISCREPANCY_LIMIT;
+            throw new \Exception(
+                "Discrepancy scan limit must be at least 1."
+            );
         }
 
         $limit = min($limit, self::MAX_DISCREPANCY_LIMIT);
