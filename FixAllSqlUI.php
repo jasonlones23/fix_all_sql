@@ -1,9 +1,12 @@
 <?php
 namespace OSUCOMRIT\FixAllSql;
 
+global $module, $project_id;
 /** @var FixAllSql $module, $project_id */
 
-global $module, $project_id;
+if (empty($_SESSION['fixallsql_csrf'])) {
+    $_SESSION['fixallsql_csrf'] = bin2hex(random_bytes(32));
+}
 
 $action = $_POST["action"] ?? null;
 $result = null;
@@ -34,41 +37,6 @@ $selected = function ($current, $value) {
 $checked = function ($value) {
     return !empty($value) ? "checked" : "";
 };
-
-/**
- * Parse range requests
- */
-function parseRecordRange($input)
-{
-    $records = [];
-
-    foreach (explode(",", $input) as $part) {
-        $part = trim($part);
-
-        if ($part === "") {
-            continue;
-        }
-
-        // Range: 1001-1050
-        if (strpos($part, "-") !== false) {
-            [$start, $end] = explode("-", $part, 2);
-
-            $start = (int) trim($start);
-            $end = (int) trim($end);
-
-            if ($start > 0 && $end >= $start) {
-                for ($i = $start; $i <= $end; $i++) {
-                    $records[] = (string) $i;
-                }
-            }
-        } else {
-            // Single value
-            $records[] = $part;
-        }
-    }
-
-    return array_values(array_unique($records));
-}
 
 /**
  * Defaults from project settings
@@ -111,7 +79,6 @@ $overrides = [
     "selection_mode" => trim((string) $form["selection_mode"]),
     "simulate_only" => 0,
     "discrepancy_limit" => (int) ($form["discrepancy_limit"] ?? 1000),
-    "stop_after_limit" => !empty($_POST["stop_after_limit"]),
 ];
 
 $selected_items = [];
@@ -125,26 +92,60 @@ foreach ($_POST["selected_records"] ?? [] as $json) {
 
 $overrides["selected_items"] = $selected_items;
 
-if ($_SERVER["REQUEST_METHOD"] === "POST") {
-    try {
-        if ($action === "discover") {
-            $result = $module->discover(
-                $project_id,
-                array_merge($form, $overrides)
-            );
-        } elseif ($action === "fix") {
-            if (empty($_POST["confirm_live_run"])) {
-                throw new \Exception(
-                    "Live fix requires confirmation. Check the confirmation box and try again."
-                );
+$userMessageByException = [
+    "Invalid security token." =>
+        "Your session token is invalid or expired. Refresh the page and try again.",
+    "No discrepancies were selected for remediation." =>
+        "Select at least one discrepancy before running a fix.",
+    "Selected finding is no longer valid. Re-run discovery and try again." =>
+        "Selected rows are out of date. Run discovery again, then retry.",
+    "Live fix requires confirmation. Check the confirmation box and try again." =>
+        "Confirm the live fix option before running remediation.",
+];
+
+        if ($_SERVER["REQUEST_METHOD"] === "POST") {
+        try {
+
+            $csrfToken = $_POST["csrf_token"] ?? "";
+
+            if (
+                empty($_SESSION["fixallsql_csrf"]) ||
+                !hash_equals($_SESSION["fixallsql_csrf"], $csrfToken)
+            ) {
+                throw new \Exception("Invalid security token.");
             }
 
-            $result = $module->fix($project_id, $overrides);
+            if ($action === "discover") {
+                $result = $module->discover(
+                    $project_id,
+                    array_merge($form, $overrides)
+                );
+            } elseif ($action === "fix") {
+                if (empty($_POST["confirm_live_run"])) {
+                    throw new \Exception(
+                        "Live fix requires confirmation. Check the confirmation box and try again."
+                    );
+                }
+
+                $result = $module->fix($project_id, $overrides);
+            }
+
+        } catch (\Throwable $e) {
+            $errorRef = substr(sha1(uniqid("fixallsql", true)), 0, 10);
+            $message = (string) $e->getMessage();
+
+            error_log(
+                "[FixAllSql] ref={$errorRef} pid={$project_id} user=" . USERID .
+                " action=" . ($action ?? "") .
+                " error=" . $message .
+                " trace=" . $e->getTraceAsString()
+            );
+
+            $error =
+                $userMessageByException[$message] ??
+                "The request could not be completed. Contact an administrator with reference {$errorRef}.";
         }
-    } catch (\Throwable $e) {
-        $error = $e->getMessage();
     }
-}
 ?>
 <style>
     .fixallsql-wrap {
@@ -357,7 +358,7 @@ if (
 <div class="fixallsql-wrap">
     <h3 class="fixallsql-title"><strong>Fix All SQL</strong></h3>
     <p class="fixallsql-subtitle">
-        Project-wide discovery and repair for SQL fields, modeled after Data Quality Rule H.
+        Project-wide discovery and fix for Dynamic Query (SQL) fields, modeled after Data Quality Rule H.
         <strong>Use with caution.</strong><br>
     </p>
 
@@ -368,7 +369,12 @@ if (
     <?php endif; ?>
     <br>
     <div class="fixallsql-card">
-        <form method="post">
+        <form method="post">       
+            <input
+                type="hidden"
+                name="csrf_token"
+                value="<?= htmlspecialchars($_SESSION['fixallsql_csrf'], ENT_QUOTES) ?>"
+            >
             <div class="fixallsql-grid">
                 <div class="fixallsql-field half">
                     <label for="scope_instruments">Instrument Selector</label>
@@ -503,8 +509,8 @@ if (
                         min="0"
                     >                    
                     <span class="fixallsql-help">
-                        Stops the discovery process after this many discrepancies are found. Results may be incomplete. Use 0 for no limit.<br>
-                        Large discrepancy limits may impact performance and slow down results.
+                        Maximum discrepancies to process before stopping. Large values may impact performance.<br>
+                        Overall results may be incomplete. Limits - Suggested: 50. Default: 1000. Max: 5000.
                     </span>
                 </div>
 
@@ -606,7 +612,7 @@ if (
             <?php if ($count === 0): ?>
                 <p><strong>No discrepancies found.</strong></p>
             <?php else: ?>                
-                <?php if (!empty($result["hit_limit"])): ?>
+                <?php if (!empty($result["hit_processing_limit"])): ?>
                     <div class="fixallsql-limit-note">
                         Showing up to <?php echo (int) $form[
                             "discrepancy_limit"
@@ -788,7 +794,7 @@ if (
                                         <?php if (!empty($row["link"])): ?>
                                             <a href="<?= $h(
                                                 $row["link"]
-                                            ) ?>" target="_blank">Open Record</a>
+                                            ) ?>" target="_blank" rel="noopener noreferrer">Open Record</a>
                                         <?php endif; ?>
                                     </td>
                                 </tr>

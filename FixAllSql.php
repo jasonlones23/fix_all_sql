@@ -6,6 +6,9 @@ use ExternalModules\AbstractExternalModule;
 class FixAllSql extends AbstractExternalModule
 {
     const DEFAULT_SELECTION_MODE = "keep_if_valid";
+    private const MAX_RECORD_RANGE_SIZE = 10000;
+    private const DEFAULT_DISCREPANCY_LIMIT = 1000;
+    private const MAX_DISCREPANCY_LIMIT = 5000;
 
     /** @var array */
     private $repeatConfigCache = [];
@@ -49,59 +52,104 @@ class FixAllSql extends AbstractExternalModule
         ];
     }
 
-    /**
-     * Live fix.
-     */
+    /*** Fix. ***/
     public function fix($project_id, array $overrides = [])
     {
         $this->guard($project_id);
 
         $Proj = $this->project();
         $options = $this->getRunOptions($project_id, $overrides);
-
+ 
         $rawItems = $overrides["selected_items"] ?? [];
 
         if (!empty($options["simulate_only"])) {
             $rawItems = [];
         }
 
-        $items = [];
+        $selectedItems = [];
 
         foreach ($rawItems as $item) {
             if (is_array($item)) {
-                $items[] = $item;
+                $selectedItems[] = $item;
                 continue;
             }
 
             if (is_string($item) && trim($item) !== "") {
                 $decoded = json_decode($item, true);
                 if (is_array($decoded)) {
-                    $items[] = $decoded;
+                    $selectedItems[] = $decoded;
                 }
             }
         }
 
-        if (empty($items)) {
-            $sqlFields = $this->sqlFields($project_id, $options);
-            $records = $this->getTargetRecords($project_id, $options);
+        /*
+        * Security boundary:
+        * Client-submitted items may only identify selected findings.
+        * The expected value used for remediation must be re-derived server-side.
+        */
+        $sqlFields = $this->sqlFields($project_id, $options);
+        $records = $this->getTargetRecords($project_id, $options);
 
-            $discovered = $this->discoverList(
-                $project_id,
-                $Proj,
-                $sqlFields,
-                $options,
-                $records
-            );
-            $items = $discovered["items"] ?? [];
-        }
+        $discovered = $this->discoverList(
+            $project_id,
+            $Proj,
+            $sqlFields,
+            $options,
+            $records
+        );
 
-        if (!empty($options["simulate_only"])) {
+        $discoveredItems =$discovered["items"] ?? [];
+     
+        $selectionWasProvided =
+            array_key_exists("selected_items", $overrides);
+
+        if ($selectionWasProvided && empty($selectedItems)) {
             throw new \Exception(
-                "simulate_only is enabled/effective—disable it to perform writes."
+                "No discrepancies were selected for remediation."
             );
         }
 
-        $rawItems = $overrides["selected_items"] ?? [];
+        if (!$selectionWasProvided) {
+            $items = $discoveredItems;
+        } else {
+
+            $discoveredByKey = [];
+
+            foreach ($discoveredItems as $discoveredItem) {
+                if (!is_array($discoveredItem)) {
+                    continue;
+             }
+
+                $key = $this->remediationKey($discoveredItem);
+
+               if ($key !== "") {
+                    $discoveredByKey[$key] = $discoveredItem;
+                }
+            }
+
+            $items = [];
+
+            foreach ($selectedItems as $selectedItem) {
+                if (!is_array($selectedItem)) {
+                    continue;
+                }
+
+                $key = $this->remediationKey($selectedItem);
+
+                if ($key === "" || !isset($discoveredByKey[$key])) {
+                    throw new \Exception(
+                        "Selected finding is no longer valid. Re-run discovery and try again."
+                    );
+                }
+
+                /*
+                * Important:
+                * Use the rediscovered server-side item.
+                * Do not use posted expected/current values.
+                */
+                $items[] = $discoveredByKey[$key];
+            }
+        }
 
         $recordsForLocking = array_values(
             array_unique(
@@ -136,14 +184,6 @@ class FixAllSql extends AbstractExternalModule
 
             if (!is_array($item)) {
                 continue;
-            }
-
-            if (
-                !empty($options["stop_after_limit"]) &&
-                $options["discrepancy_limit"] > 0 &&
-                $report["attempted"] >= $options["discrepancy_limit"]
-            ) {
-                break;
             }
 
             if (($item["expected"] ?? "") === "") {
@@ -315,9 +355,7 @@ class FixAllSql extends AbstractExternalModule
         return $report;
     }
 
-    /** ---------------------------------------------------------------------
-     *  Guard / options / project helpers
-     *  ------------------------------------------------------------------ */
+    /*** Guard. ***/
 
     private function guard($project_id)
     {
@@ -352,7 +390,6 @@ class FixAllSql extends AbstractExternalModule
         $Proj = $this->project();
 
         $configuredFields = $overrides["scope_fields"] ?? [];
-        $configuredEvents = $overrides["scope_events"] ?? [];
         $configuredInstruments = $overrides["scope_instruments"] ?? "";
 
         $configuredSpecificRecordsText =
@@ -376,6 +413,17 @@ class FixAllSql extends AbstractExternalModule
                         explode("-", $part, 2)
                     );
                     if ($start > 0 && $end >= $start) {
+
+                        $rangeSize = ($end - $start) + 1;
+
+                        if ($rangeSize > self::MAX_RECORD_RANGE_SIZE) {
+                            throw new \Exception(
+                                "Record range '{$part}' exceeds the maximum allowed size of " .
+                                self::MAX_RECORD_RANGE_SIZE .
+                                " records."
+                            );
+                        }
+
                         $specificRecords = array_merge(
                             $specificRecords,
                             range($start, $end)
@@ -395,7 +443,14 @@ class FixAllSql extends AbstractExternalModule
         $configuredSelection =
             $overrides["selection_mode"] ??
             $this->getProjectSetting("selection_mode");
-        $configuredRecordLimit = (int) ($overrides["discrepancy_limit"] ?? 0);
+        
+        $limit = (int) ($overrides["discrepancy_limit"] ?? self::DEFAULT_DISCREPANCY_LIMIT);
+
+        if ($limit <= 0) {
+            $limit = self::DEFAULT_DISCREPANCY_LIMIT;
+        }
+
+        $limit = min($limit, self::MAX_DISCREPANCY_LIMIT);
 
         $scopeInstruments = is_array($configuredInstruments)
             ? $configuredInstruments
@@ -406,6 +461,12 @@ class FixAllSql extends AbstractExternalModule
             is_array($overrides["scope_events"])
                 ? array_map("intval", $overrides["scope_events"])
                 : [];
+        
+        $validEventIds = array_keys($Proj->eventInfo);
+
+        $eventIds = array_values(
+            array_intersect($eventIds, $validEventIds)
+        );
 
         $scopeFields = is_array($configuredFields)
             ? array_values(array_filter(array_map("strval", $configuredFields)))
@@ -447,7 +508,7 @@ class FixAllSql extends AbstractExternalModule
             "specific_records" => $specificRecords,
             "simulate_only" => !empty($configuredSimulate),
             "selection_mode" => $selectionMode,
-            "discrepancy_limit" => max(0, $configuredRecordLimit),
+            "discrepancy_limit" => $limit,
         ];
     }
 
@@ -493,37 +554,6 @@ class FixAllSql extends AbstractExternalModule
         }
 
         return array_values(array_unique($resolved));
-    }
-
-    private function resolveScopedEventIds($Proj, array $scopeEvents)
-    {
-        if (!$Proj->longitudinal) {
-            return [array_key_first((array) $Proj->eventInfo)];
-        }
-
-        if (empty($scopeEvents)) {
-            return array_map("intval", array_keys((array) $Proj->eventInfo));
-        }
-
-        $scopeEvents = array_values(
-            array_filter(
-                array_map(function ($v) {
-                    return strtolower(trim((string) $v));
-                }, $scopeEvents)
-            )
-        );
-
-        $matched = [];
-        $eventNames = \REDCap::getEventNames(true, false);
-
-        foreach ((array) $eventNames as $event_id => $uniqueEventName) {
-            $candidate = strtolower(trim((string) $uniqueEventName));
-            if ($candidate !== "" && in_array($candidate, $scopeEvents, true)) {
-                $matched[] = (int) $event_id;
-            }
-        }
-
-        return array_values(array_unique($matched));
     }
 
     private function getTargetRecords($project_id, array $options)
@@ -913,17 +943,6 @@ class FixAllSql extends AbstractExternalModule
             strpos($sql, "COUNT(") !== false;
     }
 
-    private function normalizeSingleValueResult($value)
-    {
-        if ($value === null || $value === false) {
-            return null;
-        }
-
-        $value = trim((string) $value);
-
-        return $value === "" ? null : $value;
-    }
-
     /** ---------------------------------------------------------------------
      *  Discovery engine
      *  ------------------------------------------------------------------ */
@@ -953,6 +972,10 @@ class FixAllSql extends AbstractExternalModule
                 foreach ($sqlFields as $sf) {
                     $field = $sf["field"];
                     $form = $sf["form"];
+                 
+                    if (!$this->formAppliesToEvent($Proj, $form, $event_id)) {
+                        continue;
+                    }
 
                     $repeatConfig = $this->getRepeatConfig($event_id, $form);
                     $instances = $this->getInstancesForContext(
@@ -1221,5 +1244,27 @@ class FixAllSql extends AbstractExternalModule
         }
 
         return $url . "?" . http_build_query($params);
+    }
+
+    
+    private function remediationKey(array $item): string
+    {
+        $record = trim((string) ($item["record"] ?? ""));
+        $field = trim((string) ($item["field"] ?? ""));
+        $eventId = (int) ($item["event_id"] ?? 0);
+        $instance = (int) ($item["instance"] ?? 1);
+        $repeatInstrument = trim((string) ($item["repeat_instrument"] ?? ""));
+
+        if ($record === "" || $field === "" || $eventId <= 0) {
+            return "";
+        }
+
+        return implode("|", [
+            $record,
+            $field,
+            (string) $eventId,
+            (string) $instance,
+            $repeatInstrument,
+        ]);
     }
 }
