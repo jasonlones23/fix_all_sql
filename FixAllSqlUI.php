@@ -166,7 +166,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         error_log(
             "[FixAllSql] ref={$errorRef} pid={$project_id} user=" . USERID .
             " action=" . ($action ?? "") .
-            " error=" . $message .
+            " error=" . $message
         );
 
         $error =
