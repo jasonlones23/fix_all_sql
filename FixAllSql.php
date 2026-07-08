@@ -16,6 +16,30 @@ class FixAllSql extends AbstractExternalModule
     /** @var array */
     private $formFieldsCache = [];
 
+    private const SELECTION_MODE_DETAILS = [
+        "keep_if_valid" => [
+            "label" => "keep if valid",
+            "description" => "keep the current value if it is one of the SQL return values",
+        ],
+        "first" => [
+            "label" => "first",
+            "description" => "use the first SQL return value",
+        ],
+        "min" => [
+            "label" => "min",
+            "description" => "use the lowest SQL return value",
+        ],
+        "max" => [
+            "label" => "max",
+            "description" => "use the highest SQL return value",
+        ],
+        "none" => [
+            "label" => "none",
+            "description" => "do not auto-select a value when SQL returns multiple values",
+        ],
+    ];
+
+    //Discover workflow:
     public function discover($project_id, array $overrides = [])
     {
         $this->guard($project_id);
@@ -52,7 +76,36 @@ class FixAllSql extends AbstractExternalModule
         ];
     }
 
-    /*** Fix. ***/
+    public function getMaxDiscrepancyLimit(): int
+    {
+        return $this->getEffectiveMaxDiscrepancyLimit();
+    }
+
+    public function getDefaultDiscrepancyLimit(): int
+    {
+        $configured = (int) $this->getProjectSetting("default_discrepancy_limit");
+        $default = $configured > 0 ? $configured : self::DEFAULT_DISCREPANCY_LIMIT;
+
+        return min($default, $this->getEffectiveMaxDiscrepancyLimit());
+    }
+
+    public function getDefaultSelectionMode(): string
+    {
+        $configured = trim((string) $this->getProjectSetting("selection_mode"));
+
+        if ($this->isValidSelectionMode($configured)) {
+            return $configured;
+        }
+
+        return self::DEFAULT_SELECTION_MODE;
+    }
+
+    public function getSelectionModeDetails(): array
+    {
+        return self::SELECTION_MODE_DETAILS;
+    }
+
+    //Fix workflow:
     public function fix($project_id, array $overrides = [])
     {
         $this->guard($project_id);
@@ -82,11 +135,9 @@ class FixAllSql extends AbstractExternalModule
             }
         }
 
-        /*
-        * Security boundary:
-        * Client-submitted items may only identify selected findings.
-        * The expected value used for remediation must be re-derived server-side.
-        */
+        //Security boundary:
+        //Client-submitted items may only identify selected findings.
+        //The expected value used for remediation must be re-derived server-side.
         $sqlFields = $this->sqlFields($project_id, $options);
         $records = $this->getTargetRecords($project_id, $options);
 
@@ -100,6 +151,8 @@ class FixAllSql extends AbstractExternalModule
 
         $discoveredItems =$discovered["items"] ?? [];
      
+        //Distinguish a selection (run against current discovery)
+        //from an explicit empty selection (user chose nothing; do not run a bulk fix).
         $selectionWasProvided =
             array_key_exists("selected_items", $overrides);
 
@@ -114,6 +167,7 @@ class FixAllSql extends AbstractExternalModule
         } else {
 
             $discoveredByKey = [];
+            $seenSelectionKeys = [];
 
             foreach ($discoveredItems as $discoveredItem) {
                 if (!is_array($discoveredItem)) {
@@ -136,17 +190,19 @@ class FixAllSql extends AbstractExternalModule
 
                 $key = $this->remediationKey($selectedItem);
 
+                //Posted rows are trusted only as identifiers; any stale or tampered row must fail closed.
                 if ($key === "" || !isset($discoveredByKey[$key])) {
                     throw new \Exception(
                         "Selected finding is no longer valid. Re-run discovery and try again."
                     );
                 }
 
-                /*
-                * Important:
-                * Use the rediscovered server-side item.
-                * Do not use posted expected/current values.
-                */
+                if (isset($seenSelectionKeys[$key])) {
+                    continue;
+                }
+                $seenSelectionKeys[$key] = true;
+
+                //Important: Use the rediscovered server-side item. Do not use posted expected/current values.
                 $items[] = $discoveredByKey[$key];
             }
         }
@@ -284,7 +340,7 @@ class FixAllSql extends AbstractExternalModule
 
             $classification = $this->classifySaveResult($saveResult);
 
-            // Re-read the value after save and trust the persisted value
+            //Re-read the value after save and trust the persisted value.
             $after = $this->getCurrentValue(
                 $project_id,
                 $record,
@@ -355,7 +411,7 @@ class FixAllSql extends AbstractExternalModule
         return $report;
     }
 
-    /*** Guard. ***/
+    //Guard / options / project helpers:
 
     private function guard($project_id)
     {
@@ -416,10 +472,12 @@ class FixAllSql extends AbstractExternalModule
 
                         $rangeSize = ($end - $start) + 1;
 
-                        if ($rangeSize > self::MAX_RECORD_RANGE_SIZE) {
+                        $maxRangeSize = $this->getEffectiveMaxRecordRangeSize();
+
+                        if ($rangeSize > $maxRangeSize) {
                             throw new \Exception(
                                 "Record range '{$part}' exceeds the maximum allowed size of " .
-                                self::MAX_RECORD_RANGE_SIZE .
+                                $maxRangeSize .
                                 " records."
                             );
                         }
@@ -442,17 +500,21 @@ class FixAllSql extends AbstractExternalModule
         $configuredSimulate = $overrides["simulate_only"] ?? 0;
         $configuredSelection =
             $overrides["selection_mode"] ??
-            $this->getProjectSetting("selection_mode");
+            $this->getDefaultSelectionMode();
         
-        $limit = (int) ($overrides["discrepancy_limit"] ?? self::DEFAULT_DISCREPANCY_LIMIT);
+        $limit = (int) (
+            $overrides["discrepancy_limit"] ??
+            $this->getDefaultDiscrepancyLimit()
+        );
 
+        //Fail fast on invalid limit values to avoid long-running full scans.
         if ($limit <= 0) {
             throw new \Exception(
                 "Discrepancy scan limit must be at least 1."
             );
         }
 
-        $limit = min($limit, self::MAX_DISCREPANCY_LIMIT);
+        $limit = min($limit, $this->getEffectiveMaxDiscrepancyLimit());
 
         $scopeInstruments = is_array($configuredInstruments)
             ? $configuredInstruments
@@ -466,6 +528,7 @@ class FixAllSql extends AbstractExternalModule
         
         $validEventIds = array_keys($Proj->eventInfo);
 
+        //Keep event scope constrained to events that actually exist in this project.
         $eventIds = array_values(
             array_intersect($eventIds, $validEventIds)
         );
@@ -474,18 +537,8 @@ class FixAllSql extends AbstractExternalModule
             ? array_values(array_filter(array_map("strval", $configuredFields)))
             : [];
 
-        $allowedSelectionModes = [
-            "keep_if_valid",
-            "first",
-            "min",
-            "max",
-            "none",
-        ];
         $selectionMode = trim((string) $configuredSelection);
-        if (
-            $selectionMode === "" ||
-            !in_array($selectionMode, $allowedSelectionModes, true)
-        ) {
+        if (!$this->isValidSelectionMode($selectionMode)) {
             $selectionMode = self::DEFAULT_SELECTION_MODE;
         }
 
@@ -514,14 +567,32 @@ class FixAllSql extends AbstractExternalModule
         ];
     }
 
-    private function normalizeCsvList($value)
+    private function isValidSelectionMode($selectionMode): bool
     {
-        $parts = array_map("trim", explode(",", (string) $value));
-        $parts = array_filter($parts, function ($v) {
-            return $v !== "";
-        });
+        return is_string($selectionMode) &&
+            array_key_exists($selectionMode, self::SELECTION_MODE_DETAILS);
+    }
 
-        return array_values(array_unique($parts));
+    private function getEffectiveMaxRecordRangeSize(): int
+    {
+        $configured = (int) $this->getSystemSetting("max_record_range_size");
+
+        if ($configured <= 0) {
+            return self::MAX_RECORD_RANGE_SIZE;
+        }
+
+        return min($configured, self::MAX_RECORD_RANGE_SIZE);
+    }
+
+    private function getEffectiveMaxDiscrepancyLimit(): int
+    {
+        $configured = (int) $this->getSystemSetting("max_discrepancy_limit");
+
+        if ($configured <= 0) {
+            return self::MAX_DISCREPANCY_LIMIT;
+        }
+
+        return min($configured, self::MAX_DISCREPANCY_LIMIT);
     }
 
     private function resolveScopedInstruments($Proj, array $scopeInstruments)
@@ -578,10 +649,7 @@ class FixAllSql extends AbstractExternalModule
         return $allRecords;
     }
 
-    /** ---------------------------------------------------------------------
-     *  SQL field discovery / event applicability
-     *  ------------------------------------------------------------------ */
-
+    //SQL field discovery and event applicability:
     public function sqlFields($project_id, array $options)
     {
         $Proj = $this->project();
@@ -655,10 +723,7 @@ class FixAllSql extends AbstractExternalModule
         );
     }
 
-    /** ---------------------------------------------------------------------
-     *  Repeat-awareness
-     *  ------------------------------------------------------------------ */
-
+    //Repeat instrument awareness:
     private function getRepeatConfig($event_id, $form)
     {
         $cacheKey = $event_id . "|" . $form;
@@ -790,10 +855,7 @@ class FixAllSql extends AbstractExternalModule
         return $instances;
     }
 
-    /** ---------------------------------------------------------------------
-     *  Current value / SQL evaluation / selection mode
-     *  ------------------------------------------------------------------ */
-
+    //Current value, SQL evaluation, and selection mode:
     private function getCurrentValue(
         $project_id,
         $record,
@@ -945,10 +1007,7 @@ class FixAllSql extends AbstractExternalModule
             strpos($sql, "COUNT(") !== false;
     }
 
-    /** ---------------------------------------------------------------------
-     *  Discovery engine
-     *  ------------------------------------------------------------------ */
-
+    //Discovery engine:
     private function discoverList(
         $project_id,
         $Proj,
@@ -1138,10 +1197,7 @@ class FixAllSql extends AbstractExternalModule
         ];
     }
 
-    /** ---------------------------------------------------------------------
-     *  Save payload / result classification / UI link
-     *  ------------------------------------------------------------------ */
-
+    //Save payload, result classification, and UI link:
     private function buildSavePayloadRow(
         $Proj,
         $record,
@@ -1247,7 +1303,6 @@ class FixAllSql extends AbstractExternalModule
 
         return $url . "?" . http_build_query($params);
     }
-
     
     private function remediationKey(array $item): string
     {

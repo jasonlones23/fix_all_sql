@@ -9,45 +9,40 @@ if (empty($_SESSION['fixallsql_csrf'])) {
 }
 
 $action = $_POST["action"] ?? null;
+$allowedActions = ["discover", "fix"];
 $result = null;
 $error = null;
 
-$displayLimit = (int) ($_POST["discrepancy_limit"] ?? 1000);
+$defaultDiscrepancyLimit = $module->getDefaultDiscrepancyLimit();
+
+$displayLimit = (int) ($_POST["discrepancy_limit"] ?? $defaultDiscrepancyLimit);
 if ($displayLimit <= 0) {
-    $displayLimit = 1000; // fallback default
+    $displayLimit = $defaultDiscrepancyLimit;
 }
 
-/**
- * HTML escape helper
- */
+//HTML escape helper:
 $h = function ($value) {
     return htmlspecialchars((string) $value, ENT_QUOTES, "UTF-8");
 };
 
-/**
- * Selected helper
- */
+//Selected helper:
 $selected = function ($current, $value) {
     return (string) $current === (string) $value ? "selected" : "";
 };
 
-/**
- * Checked helper
- */
+//Checked helper:
 $checked = function ($value) {
     return !empty($value) ? "checked" : "";
 };
 
-/**
- * Defaults from project settings
- */
+//Defaults from project settings:
 $defaults = [
-    "selection_mode" => (string) $module->getProjectSetting("selection_mode"),
+    "selection_mode" => $module->getDefaultSelectionMode(),
 ];
 
-/**
- * Form values:
- */
+$selectionModeDetails = $module->getSelectionModeDetails();
+
+//Form values:
 $form = [
     "scope_fields" => isset($_POST["scope_fields"])
         ? (array) $_POST["scope_fields"]
@@ -65,12 +60,10 @@ $form = [
     "confirm_live_run" => isset($_POST["confirm_live_run"]) ? 1 : 0,
     "discrepancy_limit" => isset($_POST["discrepancy_limit"])
         ? (int) $_POST["discrepancy_limit"]
-        : 1000,
+        : $defaultDiscrepancyLimit,
 ];
 
-/**
- * Runtime overrides passed to the module
- */
+//Runtime overrides passed to the module
 $overrides = [
     "scope_fields" => $form["scope_fields"],
     "scope_instruments" => $form["scope_instruments"],
@@ -78,21 +71,17 @@ $overrides = [
     "specific_records_text" => (string) ($form["specific_records_text"] ?? ""),
     "selection_mode" => trim((string) $form["selection_mode"]),
     "simulate_only" => 0,
-    "discrepancy_limit" => (int) ($form["discrepancy_limit"] ?? 1000),
+    "discrepancy_limit" => (int) ($form["discrepancy_limit"] ?? $defaultDiscrepancyLimit),
+    "selected_items" => [],
 ];
 
-$selected_items = [];
-
-foreach ($_POST["selected_records"] ?? [] as $json) {
-    $decoded = json_decode($json, true);
-    if (is_array($decoded)) {
-        $selected_items[] = $decoded;
-    }
-}
-
-$overrides["selected_items"] = $selected_items;
-
+//Map only known, user-correctable failures to friendly messages.
+//Everything else gets a generic message.
 $userMessageByException = [
+    "Invalid action." =>
+        "Invalid action requested. Refresh the page and try again.",
+    "Too many selected discrepancies were submitted." =>
+        "Too many selected discrepancies were submitted. Re-run discovery and retry with fewer selections.",
     "Invalid security token." =>
         "Your session token is invalid or expired. Refresh the page and try again.",
     "No discrepancies were selected for remediation." =>
@@ -105,49 +94,86 @@ $userMessageByException = [
         "Discrepancy scan limit must be at least 1.",
 ];
 
-        if ($_SERVER["REQUEST_METHOD"] === "POST") {
-        try {
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+    try {
+        // Reject unknown operations explicitly.
+        if (!in_array((string) $action, $allowedActions, true)) {
+            throw new \Exception("Invalid action.");
+        }
 
-            $csrfToken = $_POST["csrf_token"] ?? "";
+        $csrfToken = $_POST["csrf_token"] ?? "";
 
-            if (
-                empty($_SESSION["fixallsql_csrf"]) ||
-                !hash_equals($_SESSION["fixallsql_csrf"], $csrfToken)
-            ) {
-                throw new \Exception("Invalid security token.");
-            }
+        // Validate anti-CSRF token before handling any action payload.
+        if (
+            empty($_SESSION["fixallsql_csrf"]) ||
+            !hash_equals($_SESSION["fixallsql_csrf"], $csrfToken)
+        ) {
+            throw new \Exception("Invalid security token.");
+        }
 
-            if ($action === "discover") {
-                $result = $module->discover(
-                    $project_id,
-                    array_merge($form, $overrides)
+        if ($action === "discover") {
+            $result = $module->discover(
+                $project_id,
+                array_merge($form, $overrides)
+            );
+        } elseif ($action === "fix") {
+            if (empty($_POST["confirm_live_run"])) {
+                throw new \Exception(
+                    "Live fix requires confirmation. Check the confirmation box and try again."
                 );
-            } elseif ($action === "fix") {
-                if (empty($_POST["confirm_live_run"])) {
-                    throw new \Exception(
-                        "Live fix requires confirmation. Check the confirmation box and try again."
-                    );
-                }
-
-                $result = $module->fix($project_id, $overrides);
             }
 
-        } catch (\Throwable $e) {
-            $errorRef = substr(sha1(uniqid("fixallsql", true)), 0, 10);
-            $message = (string) $e->getMessage();
-
-            error_log(
-                "[FixAllSql] ref={$errorRef} pid={$project_id} user=" . USERID .
-                " action=" . ($action ?? "") .
-                " error=" . $message .
-                " trace=" . $e->getTraceAsString()
+            // Treat client-submitted selections as untrusted and bounded.
+            $maxPostedSelections = min(
+                max((int) ($form["discrepancy_limit"] ?? 1000), 1),
+                $module->getMaxDiscrepancyLimit()
             );
 
-            $error =
-                $userMessageByException[$message] ??
-                "The request could not be completed. Contact an administrator with reference {$errorRef}.";
+            $postedSelectedRecords = $_POST["selected_records"] ?? [];
+            if (!is_array($postedSelectedRecords)) {
+                $postedSelectedRecords = [];
+            }
+
+            $postedSelectedRecords = array_slice(
+                $postedSelectedRecords,
+                0,
+                $maxPostedSelections + 1
+            );
+
+            if (count($postedSelectedRecords) > $maxPostedSelections) {
+                throw new \Exception(
+                    "Too many selected discrepancies were submitted."
+                );
+            }
+
+            $selected_items = [];
+            foreach ($postedSelectedRecords as $json) {
+                $decoded = json_decode($json, true);
+                if (is_array($decoded)) {
+                    $selected_items[] = $decoded;
+                }
+            }
+
+            $overrides["selected_items"] = $selected_items;
+
+            $result = $module->fix($project_id, $overrides);
         }
+
+    } catch (\Throwable $e) {
+        $errorRef = substr(sha1(uniqid("fixallsql", true)), 0, 10);
+        $message = (string) $e->getMessage();
+
+        error_log(
+            "[FixAllSql] ref={$errorRef} pid={$project_id} user=" . USERID .
+            " action=" . ($action ?? "") .
+            " error=" . $message .
+        );
+
+        $error =
+            $userMessageByException[$message] ??
+            "The request could not be completed. Contact an administrator with reference {$errorRef}.";
     }
+}
 ?>
 <style>
     .fixallsql-wrap {
@@ -507,48 +533,33 @@ if (
                         type="number"
                         id="discrepancy_limit"
                         name="discrepancy_limit"
-                        value="<?= $h($_POST["discrepancy_limit"] ?? "50") ?>"
+                        value="<?= $h(
+                            $_POST["discrepancy_limit"] ??
+                                $defaultDiscrepancyLimit
+                        ) ?>"
                         min="1"
                     >                    
                     <span class="fixallsql-help">
                         Maximum discrepancies to process before stopping. Large values may impact performance.<br>
-                        Overall results may be incomplete. Limits - Suggested: 50. Default: 1000. Max: 5000.
+                        Overall results may be incomplete. Limits - Default: <?= $h(
+                            $defaultDiscrepancyLimit
+                        ) ?>. Max: <?= $h(
+                            $module->getMaxDiscrepancyLimit()
+                        ) ?>.
                     </span>
                 </div>
 
                 <div class="fixallsql-field half">
                     <label for="selection_mode">Selection Mode</label>
-                    <select id="selection_mode" name="selection_mode">                        
-                        <option value="keep_if_valid" <?= $selected(
-                            is_array($form)
-                                ? $form["selection_mode"] ?? ""
-                                : "",
-                            "keep_if_valid"
-                        ) ?>>keep if valid</option>
-                        <option value="first"        <?= $selected(
-                            is_array($form)
-                                ? $form["selection_mode"] ?? ""
-                                : "",
-                            "first"
-                        ) ?>>first</option>
-                        <option value="min"          <?= $selected(
-                            is_array($form)
-                                ? $form["selection_mode"] ?? ""
-                                : "",
-                            "min"
-                        ) ?>>min</option>
-                        <option value="max"          <?= $selected(
-                            is_array($form)
-                                ? $form["selection_mode"] ?? ""
-                                : "",
-                            "max"
-                        ) ?>>max</option>
-                        <option value="none"         <?= $selected(
-                            is_array($form)
-                                ? $form["selection_mode"] ?? ""
-                                : "",
-                            "none"
-                        ) ?>>none</option>
+                    <select id="selection_mode" name="selection_mode">
+                        <?php foreach ($selectionModeDetails as $modeValue => $modeMeta): ?>
+                            <option value="<?= $h($modeValue) ?>" <?= $selected(
+                                is_array($form)
+                                    ? $form["selection_mode"] ?? ""
+                                    : "",
+                                $modeValue
+                            ) ?>><?= $h($modeMeta["label"] ?? $modeValue) ?></option>
+                        <?php endforeach; ?>
                     </select>
                     <span class="fixallsql-help">
                         Used when SQL returns multiple possible values.
@@ -579,11 +590,11 @@ if (
                 <div class="fixallsql-field half">
                     <span><strong>Selection Mode Key:</strong>
                         <ul style="margin:6px 0 0 18px; padding:0;">
-                            <li><strong>keep if valid</strong> — keep the current value if it is one of the SQL return values; otherwise leave unresolved</li>
-                            <li><strong>first</strong> — use the first SQL return value</li>
-                            <li><strong>min</strong> — use the lowest SQL return value</li>
-                            <li><strong>max</strong> — use the highest SQL return value</li>
-                            <li><strong>none</strong> — do not auto-select a value when SQL returns multiple values</li>
+                            <?php foreach ($selectionModeDetails as $modeMeta): ?>
+                                <li><strong><?= $h($modeMeta["label"] ?? "") ?></strong> — <?= $h(
+                                    $modeMeta["description"] ?? ""
+                                ) ?></li>
+                            <?php endforeach; ?>
                         </ul>
                     </span>
                 </div>
@@ -811,8 +822,6 @@ if (
     </div>
     <script>
     $(function () {
-        console.log('FixAllSql JS loaded');
-        
         $('#scope_instruments').select2({
             width: '100%',
             placeholder: 'All instruments',

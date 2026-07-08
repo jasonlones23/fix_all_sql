@@ -107,6 +107,20 @@ The final determination of whether a discrepancy exists, and whether remediation
 - Start with a limited scope when testing large-scale corrections.
 - Validate results after fix activities are complete.
 
+## Settings Defaults
+
+The module includes layered safeguards where built-in hard caps remain in code,
+and settings can provide defaults or stricter limits.
+
+- Project setting `selection_mode` default: `keep_if_valid`
+- Project setting `default_discrepancy_limit` default: `1000`
+- System setting `max_records_threshold` default: `0` (disabled)
+- System setting `max_record_range_size` default: `0` (use built-in max)
+- System setting `max_discrepancy_limit` default: `0` (use built-in max)
+
+When a stricter system cap is provided (value > 0), it is enforced.
+When a system cap is set to `0`, the module uses its built-in hard maximum.
+
 ## Support
 
 Bug reports, feature requests, and questions should be submitted through the project's GitHub Issues page.
