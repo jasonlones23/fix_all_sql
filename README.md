@@ -115,8 +115,8 @@ and settings can provide defaults or stricter limits.
 - Project setting `selection_mode` default: `keep_if_valid`
 - Project setting `default_discrepancy_limit` default: `1000`
 - System setting `max_records_threshold` default: `0` (disabled)
-- System setting `max_record_range_size` default: `0` (use built-in max)
-- System setting `max_discrepancy_limit` default: `0` (use built-in max)
+- System setting `max_record_range_size` default: `0` (use built-in max - 10000)
+- System setting `max_discrepancy_limit` default: `0` (use built-in max - 5000)
 
 When a stricter system cap is provided (value > 0), it is enforced.
 When a system cap is set to `0`, the module uses its built-in hard maximum.
