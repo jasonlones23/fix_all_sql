@@ -1081,12 +1081,12 @@ class FixAllSql extends AbstractExternalModule
                             $instance
                         );
 
-                        if (
-                            $enum === null ||
-                            $enum === false ||
-                            trim((string) $enum) === ""
-                        ) {
+                        if ($enum === false) {
                             continue;
+                        }
+                        
+                        if ($enum === null || trim((string) $enum) === "") {
+                            $enum = "";
                         }
 
                         if (strpos($enum, ",") !== false) {
