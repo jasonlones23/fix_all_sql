@@ -157,3 +157,8 @@ Initial public release.
 - Administrators may individually include or exclude findings before remediation is performed.
 - The accuracy of discrepancy detection depends on the underlying Dynamic Query (SQL) field that defines each query.
 
+## Version 1.0.1
+
+Fixes:
+- Improved handling of queries returning no results.
+- Added support for clearing populated fields when the expected query result is empty.
