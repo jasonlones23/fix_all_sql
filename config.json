@@ -3,7 +3,7 @@
     "namespace":  "OSUCOMRIT\\FixAllSql",
     "description":  "Project-wide discovery and fix for Dynamic Query (SQL) fields, modeled after Data Quality Rule H.",
     "framework-version":  16,
-    "version":  "1.0.0",
+    "version":  "1.0.1",
     "authors":  [
                     {
                         "name":  "Jason Lones",
