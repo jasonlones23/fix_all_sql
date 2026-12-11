@@ -249,7 +249,13 @@ class FixAllSql extends AbstractExternalModule
                 continue;
             }
 
-            if (($item["expected"] ?? "") === "") {
+            if (
+                !array_key_exists("expected", $item) ||
+                (
+                    $item["expected"] === "" &&
+                    ($item["selection_reason"] ?? "") !== "empty_result"
+                )
+            ) {
                 $report["unchanged"]++;
                 $report["details"][] = [
                     "record" => $item["record"] ?? "",
@@ -1081,13 +1087,17 @@ class FixAllSql extends AbstractExternalModule
                             $instance
                         );
 
-                        if (
-                            $enum === null ||
-                            $enum === false ||
-                            trim((string) $enum) === ""
-                        ) {
+                        if ($enum === false) {
                             continue;
                         }
+
+                        if ($enum === null || trim((string) $enum) === "") {
+                            $resolved = [
+                                "ok" => true,
+                                "value" => "",
+                                "reason" => "empty_result",
+                            ];
+                        } else {
 
                         if (strpos($enum, ",") !== false) {
                             $parts = array_map("trim", explode(",", $enum));
@@ -1141,7 +1151,8 @@ class FixAllSql extends AbstractExternalModule
                                 $current
                             );
                         }
-
+                        }
+                        
                         if (empty($resolved["ok"])) {
                             $discrepancyCount++;
 
